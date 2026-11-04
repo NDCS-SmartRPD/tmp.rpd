@@ -56,13 +56,12 @@ export const PREVIEW_FALLBACK_UUID = "AC4gRQXZJoNz9EhhW36Q8jMJXBsf";
 
 export const SMARTRPD_API_BASE = API_BASE;
 
-// Default RPD jaw color used as the "no undercut" base in vertex-color renders.
-const DEFAULT_TOOTH_COLOR = [208 / 255, 190 / 255, 141 / 255];
-
-// three.js reads vertex-colour attributes as LINEAR, so heatmap values convert here
-// or render washed out. DEFAULT_TOOTH_COLOR is deliberately NOT converted.
+// three.js reads numeric material and vertex colours as linear values. Convert the
+// canonical 3Shape sRGB jaw tan so the preview matches the companion JPG in 3Shape.
 export const srgbToLinear = (c) =>
   c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+
+const DEFAULT_TOOTH_COLOR = [208 / 255, 190 / 255, 141 / 255].map(srgbToLinear);
 
 // Shared shading for every jaw material (heatmap + plain, both loader paths).
 const JAW_SURFACE_SHADING = {
