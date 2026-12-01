@@ -421,6 +421,7 @@ const BAR_SHAPE_LETTER = Object.freeze({
   "bar-t": "T",
   "bar-u": "U",
   "bar-y": "Y",
+  "bar-l": "L",
   [ROACH_CLASP_COMPONENT_ID]: "Y",
 });
 
@@ -467,7 +468,7 @@ export function getBarSuggestibleToothIdSet(teethById, jaw) {
  * back to mesial only when none is within two positions. The side LABEL is keyed to
  * BAR_PLACEMENT_OFFSET_BY_TOOTH_SURFACE tuning, NOT anatomy — never invert it.
  */
-export function getBarPlacementSurfaceForTooth(toothId, jaw, teethById) {
+export function getBarPlacementSurfaceForTooth(toothId, jaw, teethById, onlySide = null) {
   const order = TOOTH_ORDER[jaw];
   const toothIndex = order.indexOf(String(toothId));
   if (toothIndex < 0 || !teethById[toothId]?.isPresent) return null;
@@ -486,6 +487,7 @@ export function getBarPlacementSurfaceForTooth(toothId, jaw, teethById) {
     const distance = Math.abs(toothIndex - i);
     if (distance !== 1 && distance !== 2) continue;
     const isDistal = (i > toothIndex ? 1 : -1) !== mesialDirection;
+    if (onlySide && (isDistal ? "mesial" : "distal") !== onlySide) continue;
     const better =
       bestIndex === null ||
       (isDistal && !bestIsDistal) ||
@@ -569,18 +571,22 @@ export function pruneInvalidBarPlacementsInJaw(teethById, jaw) {
 }
 
 // Resolve bar asset path for component/tooth/surface.
-export function getBarPlacementAssetReference(componentId, toothId, surface) {
+// export function getBarPlacementAssetReference(componentId, toothId, surface) {
+export function getBarPlacementAssetReference(componentId, toothId, surface, tip) {
   const templateToothId = getComponentTemplateToothId(toothId);
   const letter = BAR_SHAPE_LETTER[String(componentId || "").toLowerCase()] || "I";
   const match = BAR_SURFACE_RE.exec(String(surface || "").toLowerCase());
+  const tipSuffix = letter === "L" ? `_tip_${tip === "distal" ? "distal" : "mesial"}` : "";
 
   if (!match) {
-    return `${COMPONENT_ASSET_BASE}/${templateToothId}/bars/${templateToothId}_${letter}-bar_mesial.svg`;
+    // return `${COMPONENT_ASSET_BASE}/${templateToothId}/bars/${templateToothId}_${letter}-bar_mesial.svg`;
+    return `${COMPONENT_ASSET_BASE}/${templateToothId}/bars/${templateToothId}_${letter}-bar_mesial${tipSuffix}.svg`;
   }
 
   const [, tier, side] = match;
   const modelName = tier === "d1" ? `${letter}-bar` : `${letter}-long-bar`;
-  return `${COMPONENT_ASSET_BASE}/${templateToothId}/bars/${templateToothId}_${modelName}_${side}.svg`;
+  // return `${COMPONENT_ASSET_BASE}/${templateToothId}/bars/${templateToothId}_${modelName}_${side}.svg`;
+  return `${COMPONENT_ASSET_BASE}/${templateToothId}/bars/${templateToothId}_${modelName}_${side}${tipSuffix}.svg`;
 }
 
 // Return image size for bar assets.

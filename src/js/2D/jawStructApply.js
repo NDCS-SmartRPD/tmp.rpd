@@ -15,8 +15,8 @@ import {
 } from "./components.js";
 import { addPlacement, hasPlacement } from "./annotationTeethModel.js";
 
-function placeOnce(rec, componentId, surface) {
-  if (!hasPlacement(rec, componentId, surface)) addPlacement(rec, componentId, surface);
+function placeOnce(rec, componentId, surface,tip) {
+  if (!hasPlacement(rec, componentId, surface)) addPlacement(rec, componentId, surface,tip);
 }
 
 export function applyJawStructDesign(design, state) {
@@ -65,12 +65,15 @@ export function applyJawStructDesign(design, state) {
     for (const p of t.placements) placeOnce(rec, p.componentId, p.surface);
     for (const barId of t.bars) {
       const jaw = rec.jaw || jawSide;
-      const surface = getBarPlacementSurfaceForTooth(fdi, jaw, state.teeth);
+      // const surface = getBarPlacementSurfaceForTooth(fdi, jaw, state.teeth);
+      const surface =
+        getBarPlacementSurfaceForTooth(fdi, jaw, state.teeth, t.barSide) ||
+        getBarPlacementSurfaceForTooth(fdi, jaw, state.teeth);
       if (!surface) {
         console.warn(`[jawStructApply] no bar surface for ${fdi} (${barId}) — skipped`);
         continue;
       }
-      placeOnce(rec, barId, surface);
+      placeOnce(rec, barId, surface, t.barTip);
     }
   }
 
