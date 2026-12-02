@@ -3671,7 +3671,8 @@ async function renderExtraStl({ slotNumber, filename, data }) {
   const sourceBuffer = base64ToArrayBuffer(data);
   const sourceBytes = new Uint8Array(sourceBuffer);
   let geometry = loader.parse(sourceBuffer);
-  const plyFormat = kind === "ply" ? classifyPlyHeatmap(sourceBytes, geometry) : "plain";
+  const frameworkSlot = FRAMEWORK_SLOTS.has(slotNumber);
+  const plyFormat = kind === "ply" && !frameworkSlot ? classifyPlyHeatmap(sourceBytes, geometry) : "plain";
   if (plyFormat === "canonical-3shape") {
     await applyCanonical3ShapeTexture(geometry, sourceBytes);
   } else if (plyFormat === "legacy-rgb") {
@@ -3684,7 +3685,8 @@ async function renderExtraStl({ slotNumber, filename, data }) {
     ? await computeExtraJawUndercutSurface(jaw, data, label)
     : null;
   const initialSurface = mode === "undercut" ? extraUndercutSurface : null;
-  geometry = embeddedColors
+  const indexedFrameworkPly = kind === "ply" && FRAMEWORK_SLOTS.has(slotNumber) && geometry.index;
+  geometry = embeddedColors || indexedFrameworkPly
     ? getDisplayGeometryForQuality(geometry, label)
     : jaw
     ? buildExtraJawGeometry(geometry, jaw, mode, label, initialSurface)
@@ -3870,7 +3872,9 @@ async function uploadExtraStl(files, targetSlot = null) {
   }
   let prepared;
   try {
-    prepared = await prepareMeshUpload(selection, PLYLoader);
+    prepared = await prepareMeshUpload(selection, PLYLoader, {
+      ignoreTexture: FRAMEWORK_SLOTS.has(freeSlot),
+    });
   } catch (error) {
     console.error("[preview3D] PLY texture bake failed", error);
     setMessage?.("The PLY texture could not be read. Please select the original PLY and JPG again.");
