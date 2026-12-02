@@ -171,10 +171,15 @@ export async function plyFileToBinaryStl(file, PLYLoader) {
 }
 
 export const textureInfoFromPly = (bytes) => {
-  const header = new TextDecoder("ascii").decode(bytes.subarray(0, Math.min(bytes.length, 16384)));
+  const header = new TextDecoder("ascii")
+    .decode(bytes.subarray(0, Math.min(bytes.length, 16384)))
+    .split(/\r?\nend_header\b/, 1)[0];
   return {
     name: header.match(/^comment\s+TextureFile\s+(.+)$/mi)?.[1]?.trim() || "",
     is3Shape: /^comment\s+provider\s+3Shape\s*$/mi.test(header),
+    isExocad: /^comment[ \t]+provider[ \t]+[^\r\n]*exocad/im.test(header),
+    hasProvider: /^comment[ \t]+provider[ \t]+\S/im.test(header),
+    isBinaryLittleEndian: /^format binary_little_endian 1\.0\r?$/m.test(header),
   };
 };
 
@@ -206,16 +211,21 @@ export function classifyPlyHeatmap(bytes, geometry) {
   const info = textureInfoFromPly(bytes);
   const uv = geometry?.getAttribute?.("uv");
   if (!info.name || !uv || uv.count !== position?.count) return "plain";
-  let oneDimensional = true;
+  // Older exports reference a numbered palette and use one or both first columns.
+  const legacyCandidate = !info.is3Shape && info.isBinaryLittleEndian && /^\d+\.jpg$/i.test(info.name);
+  let hasFirstColumn = false;
+  let hasSecondColumn = false;
   for (let index = 0; index < uv.count; index += 1) {
-    if (!Number.isFinite(uv.getX(index))
-      || !Number.isFinite(uv.getY(index))
-      || Math.abs(uv.getX(index)) > 1e-6) {
-      oneDimensional = false;
-      break;
-    }
+    const u = uv.getX(index);
+    if (!Number.isFinite(u) || !Number.isFinite(uv.getY(index))) return "noncanonical-textured";
+    if (Math.abs(u) <= 1e-6) hasFirstColumn = true;
+    else if (legacyCandidate && Math.abs(u - 1 / 7) <= 1e-6) hasSecondColumn = true;
+    else return "noncanonical-textured";
   }
-  return info.is3Shape && oneDimensional
+  const exocadPalette = info.isExocad && info.isBinaryLittleEndian
+    && /\.jpe?g$/i.test(info.name) && hasFirstColumn && !hasSecondColumn;
+  const legacyPalette = legacyCandidate && hasFirstColumn && (hasSecondColumn || !info.hasProvider);
+  return info.is3Shape || exocadPalette || legacyPalette
     ? "canonical-3shape"
     : "noncanonical-textured";
 }
@@ -265,7 +275,11 @@ function selectedTexture(selected, referencedName) {
     || (jpgs.length === 1 ? jpgs[0] : null);
 }
 
-export async function prepareMeshUpload(files, PLYLoader) {
+export async function prepareMeshUpload(files, PLYLoader, {
+  ignoreTexture = false,
+  preferSuppliedTexture = false,
+  confirmTexture = null,
+} = {}) {
   const selected = Array.from(files || []).filter(Boolean);
   const meshFile = selected.find((file) => isSupportedMeshFile(file?.name));
   if (!meshFile) return { file: null, baked: false, textureMissing: false };
@@ -278,6 +292,7 @@ export async function prepareMeshUpload(files, PLYLoader) {
   const geometry = new PLYLoader().parse(bytes.buffer);
   if (!geometry?.getAttribute) throw new Error("PLY geometry could not be parsed.");
   try {
+    if (ignoreTexture) return { file: meshFile, baked: false, textureMissing: false };
     const format = classifyPlyHeatmap(bytes, geometry);
     if (format === "legacy-rgb") return {
       file: meshFile,
@@ -286,7 +301,14 @@ export async function prepareMeshUpload(files, PLYLoader) {
       format,
       warning: "This legacy PLY already contains baked RGB colours; exact 3Shape round-tripping requires re-uploading the original 3Shape PLY.",
     };
-    if (format === "canonical-3shape") return {
+    const textureInfo = textureInfoFromPly(bytes);
+    let suppliedTexture = preferSuppliedTexture && textureInfo.name
+      ? selectedTexture(selected, textureInfo.name)
+      : null;
+    if (suppliedTexture && confirmTexture
+      && leafName(suppliedTexture.name) !== leafName(textureInfo.name)
+      && !confirmTexture(textureInfo.name, suppliedTexture.name)) suppliedTexture = null;
+    if (format === "canonical-3shape" && !suppliedTexture) return {
       file: meshFile,
       baked: false,
       textureMissing: false,
@@ -294,12 +316,14 @@ export async function prepareMeshUpload(files, PLYLoader) {
       warning: "",
     };
 
-    const textureInfo = textureInfoFromPly(bytes);
-    const texture = textureInfo.is3Shape
+    if (!textureInfo.name) {
+      return { file: meshFile, baked: false, textureMissing: false, format };
+    }
+    const texture = preferSuppliedTexture ? suppliedTexture : textureInfo.is3Shape
       ? builtIn3ShapeTexture()
       : selectedTexture(selected, textureInfo.name);
     if (!texture) {
-      return { file: meshFile, baked: false, textureMissing: Boolean(textureInfo.name) };
+      return { file: meshFile, baked: false, textureMissing: true, textureName: textureInfo.name };
     }
 
     const image = await imagePixels(texture);

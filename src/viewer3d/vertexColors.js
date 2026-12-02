@@ -7,9 +7,9 @@ export function srgbToLinear(c) {
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 }
 
-const BASE_R = 208 / 255;
-const BASE_G = 190 / 255;
-const BASE_B = 141 / 255;
+const BASE_R = srgbToLinear(208 / 255);
+const BASE_G = srgbToLinear(190 / 255);
+const BASE_B = srgbToLinear(141 / 255);
 
 export function baseColorArray(vertexCount) {
   const colors = new Float32Array(vertexCount * 3);
@@ -23,8 +23,8 @@ export function baseColorArray(vertexCount) {
 
 const asFloats = (buffer) => new Float32Array(new Uint8Array(buffer).buffer);
 
-// Occlusion: each channel that is exactly 1 falls back to the base tooth colour,
-// independently of the other two. No sRGB conversion.
+// Occlusion: each channel that is exactly 1 falls back to the linear-space base
+// tooth colour independently of the other two.
 export function occlusionColorArray(vertexCount, buffer) {
   const rgba = asFloats(buffer);
   const colors = new Float32Array(vertexCount * 3);

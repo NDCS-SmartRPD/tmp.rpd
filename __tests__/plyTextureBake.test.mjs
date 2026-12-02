@@ -130,6 +130,16 @@ describe("applyTextureToGeometry", () => {
     expect(companion?.name).toBe("scan.jpg");
     expect(companion?.bytes).toBeInstanceOf(Uint8Array);
     expect(companion.bytes.subarray(0, 2)).toEqual(new Uint8Array([0xff, 0xd8]));
+    const image = { name: "renamed.jpg", type: "image/jpeg" };
+    const confirmTexture = jest.fn(() => false);
+    const options = { preferSuppliedTexture: true, confirmTexture };
+    const declined = await prepareMeshUpload([plyFile, image], FakePlyLoader, options);
+    expect(declined.file).toBe(plyFile);
+    expect(confirmTexture).toHaveBeenCalledWith("scan.jpg", "renamed.jpg");
+    confirmTexture.mockReturnValue(true);
+    const accepted = await prepareMeshUpload([plyFile, image], FakePlyLoader, options);
+    expect(accepted.baked).toBe(true);
+    expect(createImageBitmap).toHaveBeenCalledWith(image);
   });
 
   test("requires the provider, texture reference and one-dimensional UV layout", () => {
@@ -146,8 +156,63 @@ describe("applyTextureToGeometry", () => {
 
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute([0.1, 0.5, 0, 0.25, 0, -1], 2));
     expect(classifyPlyHeatmap(canonicalHeader, geometry)).toBe("noncanonical-textured");
+
+    const olderHeader = new TextEncoder().encode(
+      new TextDecoder().decode(canonicalHeader)
+        .replace("ascii", "binary_little_endian")
+        .replace("scan.jpg", "1.jpg")
+        .replace("comment provider 3Shape\n", "")
+    );
+    expect(classifyPlyHeatmap(olderHeader, geometry)).toBe("noncanonical-textured");
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute([1 / 7, 0.5, 0, 0.25, 0, -1], 2));
+    expect(classifyPlyHeatmap(olderHeader, geometry)).toBe("canonical-3shape");
+    expect(canonical3ShapeCompanion(olderHeader, geometry).name).toBe("1.jpg");
+
+    const exocadHeader = new TextEncoder().encode(
+      new TextDecoder().decode(olderHeader).replace(
+        "comment TextureFile 1.jpg",
+        "comment TextureFile Upper Jaw.jpg\ncomment provider exocad GmbH 2019 - "
+      )
+    );
+    expect(classifyPlyHeatmap(exocadHeader, geometry)).toBe("noncanonical-textured");
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0.5, 0, 0.25, 0, -1], 2));
+    expect(canonical3ShapeCompanion(exocadHeader, geometry).name).toBe("Upper Jaw.jpg");
+    expect(canonical3ShapeCompanion(olderHeader, geometry).name).toBe("1.jpg");
+    const unknownProviderHeader = new TextEncoder().encode(
+      new TextDecoder().decode(olderHeader).replace("comment TextureFile", "comment provider Unknown\ncomment TextureFile")
+    );
+    expect(classifyPlyHeatmap(unknownProviderHeader, geometry)).toBe("noncanonical-textured");
+    const newerExocadHeader = new TextEncoder().encode(
+      new TextDecoder().decode(exocadHeader).replace("exocad GmbH 2019 - ", "EXOCAD GmbH 2025")
+    );
+    expect(canonical3ShapeCompanion(newerExocadHeader, geometry).name).toBe("Upper Jaw.jpg");
     geometry.deleteAttribute("uv");
     geometry.setAttribute("color", new THREE.Float32BufferAttribute([1, 0, 0, 1, 0, 0, 1, 0, 0], 3));
     expect(classifyPlyHeatmap(canonicalHeader, geometry)).toBe("legacy-rgb");
+  });
+
+  test("accepts a plain 3Shape framework without looking for a texture", async () => {
+    const bytes = new TextEncoder().encode("ply\ncomment provider 3Shape\nend_header\n");
+    const file = { name: "framework.ply", arrayBuffer: async () => bytes.buffer };
+    class PlainPlyLoader {
+      parse() { return new THREE.BufferGeometry(); }
+    }
+    await expect(prepareMeshUpload([file], PlainPlyLoader)).resolves.toMatchObject({
+      file, textureMissing: false, baked: false, format: "plain",
+    });
+  });
+
+  test("accepts a framework PLY whose referenced JPEG is absent", async () => {
+    const bytes = new TextEncoder().encode("ply\ncomment TextureFile missing.jpg\nend_header\n");
+    const file = { name: "framework.ply", arrayBuffer: async () => bytes.buffer };
+    class FrameworkPlyLoader {
+      parse() { return new THREE.BufferGeometry(); }
+    }
+    await expect(prepareMeshUpload([file], FrameworkPlyLoader)).resolves.toMatchObject({
+      textureMissing: true,
+    });
+    await expect(prepareMeshUpload([file], FrameworkPlyLoader, { ignoreTexture: true })).resolves.toEqual({
+      file, textureMissing: false, baked: false,
+    });
   });
 });

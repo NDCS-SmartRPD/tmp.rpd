@@ -5592,7 +5592,7 @@ function removeViewerLoadingScreen() {
       const sourceBuffer = binaryStringToArrayBuffer(binaryMesh);
       const sourceBytes = new Uint8Array(sourceBuffer);
       const geometry = new PLYLoader().parse(sourceBuffer);
-      const plyFormat = classifyPlyHeatmap(sourceBytes, geometry);
+      const plyFormat = FRAMEWORK_SLOTS.has(slot) ? "plain" : classifyPlyHeatmap(sourceBytes, geometry);
       if (plyFormat === "canonical-3shape") {
         await applyCanonical3ShapeTexture(geometry, sourceBytes);
       }
@@ -6261,7 +6261,9 @@ function removeViewerLoadingScreen() {
     setUploadPromptBusy(true);
     setSlotTileBusy(slot, "Reading file");
     try {
-      const prepared = await prepareMeshUpload(selection, PLYLoader);
+      const prepared = await prepareMeshUpload(selection, PLYLoader, {
+        ignoreTexture: FRAMEWORK_SLOTS.has(slot),
+      });
       const file = prepared?.file;
       if (!file) {
         statusEl.textContent = "No supported 3D file was selected.";
