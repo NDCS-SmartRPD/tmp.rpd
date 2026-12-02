@@ -4646,7 +4646,7 @@ function ensureDownloadJawProfileModal() {
   plyBtn.innerHTML =
     '<i class="fa fa-palette" aria-hidden="true"></i>' +
     '<span class="jaw-dl-option-title">Download PLY heatmap</span>' +
-    '<span class="jaw-dl-option-sub">Applied undercut colours baked into a .zip</span>';
+    '<span class="jaw-dl-option-sub">Undercut colours for main and Extra 3D jaws as a .zip</span>';
   plyBtn.addEventListener("click", () => {
     closeDownloadJawProfileModal();
     downloadJawPlysAsZip();
@@ -4854,27 +4854,14 @@ async function downloadJawPlysAsZip() {
     await waitForDownloadPaint();
     await ensureThreeDeps();
     const jaws = await collectJawStlFiles();
-    if (!jaws.length) {
-      setMessage("No jaw mesh files found for this case.", true);
-      finishDownloadProgress(progressToken, "No jaw files found", true);
-      return;
-    }
-
-    const hasSurveyHeatmap = jaws.some(({ jaw }) =>
-      surveyingVertexCount(preview3DState.undercut?.[jaw]) > 0
-    );
-    if (!hasSurveyHeatmap) {
-      setMessage("Apply a survey angle before downloading a PLY heatmap.", true);
-      finishDownloadProgress(progressToken, "No undercut heatmap applied", true);
-      return;
-    }
-
     const zip = new window.JSZip();
+    let exported = 0;
+    const skippedSlots = [];
     jaws.forEach(({ jaw, data, filename }, index) => {
       updateDownloadProgress(
         progressToken,
         `Baking ${jaw} jaw heatmap…`,
-        5 + (index / jaws.length) * 45
+        5 + (index / jaws.length) * 20
       );
       const surface = preview3DState.undercut?.[jaw];
       const depths = surface?.surveying_depths;
@@ -4891,7 +4878,60 @@ async function downloadJawPlysAsZip() {
       );
       zip.file(bundle.plyFilename, bundle.ply);
       zip.file(bundle.textureFilename, bundle.textureBytes);
+      exported += 1;
     });
+
+    // Preserve coloured PLYs and survey STL uploads against their own geometry.
+    for (const slot of [1, 3]) {
+      const entry = preview3DState.extraGroups?.[slot] || await fetchExtraStlSlot(slot);
+      const kind = meshFileKind(entry?.filename);
+      if (!entry?.data || !kind) continue;
+      const jaw = EXTRA_SLOT_JAW[slot];
+      updateDownloadProgress(progressToken, `Preparing Extra 3D slot ${slot}…`, slot === 1 ? 25 : 38);
+      try {
+        const bytes = new Uint8Array(base64ToArrayBuffer(entry.data));
+        const folder = zip.folder(`slot_${slot}`);
+        if (kind === "ply") {
+          const geometry = new PLYLoader().parse(bytes.buffer);
+          try {
+            const format = classifyPlyHeatmap(bytes, geometry);
+            const companion = format === "canonical-3shape" ? canonical3ShapeCompanion(bytes, geometry) : null;
+            if (format !== "legacy-rgb" && !companion) {
+              skippedSlots.push(slot);
+              continue;
+            }
+            folder.file(entry.filename.split(/[\\/]/).pop(), bytes);
+            if (companion) folder.file(companion.name, companion.bytes);
+            exported += 1;
+          } finally {
+            geometry.dispose();
+          }
+          continue;
+        }
+        const surface = await computeExtraJawUndercutSurface(jaw, entry.data, entry.filename);
+        if (!surface?.surveying_depths?.length) {
+          skippedSlots.push(slot);
+          continue;
+        }
+        const bundle = buildSurveyHeatmapPlyPackage(
+          bytes,
+          { surveying_values: Array.from(surface.surveying_depths) },
+          entry.filename,
+          jaw
+        );
+        folder.file(bundle.plyFilename, bundle.ply);
+        folder.file(bundle.textureFilename, bundle.textureBytes);
+        exported += 1;
+      } catch (error) {
+        console.warn(`[preview3D] Extra 3D slot ${slot} heatmap export failed`, error);
+        skippedSlots.push(slot);
+      }
+    }
+    if (!exported) {
+      setMessage("No survey heatmap is available to download. Check the saved survey angle and jaw files.", true);
+      finishDownloadProgress(progressToken, "No undercut heatmap available", true);
+      return;
+    }
 
     const blob = await zip.generateAsync({ type: "blob" }, ({ percent }) => {
       updateDownloadProgress(progressToken, "Preparing PLY ZIP…", 50 + percent * 0.5);
@@ -4904,7 +4944,8 @@ async function downloadJawPlysAsZip() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    setMessage(`Downloaded ${jaws.length} jaw PLY file(s) with baked colours.`, false);
+    const skipped = skippedSlots.length ? ` Extra 3D slots without an export: ${skippedSlots.join(", ")}.` : "";
+    setMessage(`Downloaded ${exported} jaw PLY file(s) with undercut colours.${skipped}`, Boolean(skipped));
     finishDownloadProgress(progressToken, "PLY heatmap ZIP downloaded");
   } catch (err) {
     console.error("[preview3D] PLY heatmap zip download failed", err);
