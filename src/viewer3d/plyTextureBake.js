@@ -178,6 +178,7 @@ export const textureInfoFromPly = (bytes) => {
     name: header.match(/^comment\s+TextureFile\s+(.+)$/mi)?.[1]?.trim() || "",
     is3Shape: /^comment\s+provider\s+3Shape\s*$/mi.test(header),
     isExocad: /^comment[ \t]+provider[ \t]+[^\r\n]*exocad/im.test(header),
+    hasProvider: /^comment[ \t]+provider[ \t]+\S/im.test(header),
     isBinaryLittleEndian: /^format binary_little_endian 1\.0\r?$/m.test(header),
   };
 };
@@ -210,7 +211,7 @@ export function classifyPlyHeatmap(bytes, geometry) {
   const info = textureInfoFromPly(bytes);
   const uv = geometry?.getAttribute?.("uv");
   if (!info.name || !uv || uv.count !== position?.count) return "plain";
-  // Older exports reference a numbered palette and use its first two columns.
+  // Older exports reference a numbered palette and use one or both first columns.
   const legacyCandidate = !info.is3Shape && info.isBinaryLittleEndian && /^\d+\.jpg$/i.test(info.name);
   let hasFirstColumn = false;
   let hasSecondColumn = false;
@@ -223,7 +224,8 @@ export function classifyPlyHeatmap(bytes, geometry) {
   }
   const exocadPalette = info.isExocad && info.isBinaryLittleEndian
     && /\.jpe?g$/i.test(info.name) && hasFirstColumn && !hasSecondColumn;
-  return info.is3Shape || exocadPalette || (hasFirstColumn && hasSecondColumn)
+  const legacyPalette = legacyCandidate && hasFirstColumn && (hasSecondColumn || !info.hasProvider);
+  return info.is3Shape || exocadPalette || legacyPalette
     ? "canonical-3shape"
     : "noncanonical-textured";
 }

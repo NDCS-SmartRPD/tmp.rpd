@@ -177,6 +177,11 @@ describe("applyTextureToGeometry", () => {
     expect(classifyPlyHeatmap(exocadHeader, geometry)).toBe("noncanonical-textured");
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0.5, 0, 0.25, 0, -1], 2));
     expect(canonical3ShapeCompanion(exocadHeader, geometry).name).toBe("Upper Jaw.jpg");
+    expect(canonical3ShapeCompanion(olderHeader, geometry).name).toBe("1.jpg");
+    const unknownProviderHeader = new TextEncoder().encode(
+      new TextDecoder().decode(olderHeader).replace("comment TextureFile", "comment provider Unknown\ncomment TextureFile")
+    );
+    expect(classifyPlyHeatmap(unknownProviderHeader, geometry)).toBe("noncanonical-textured");
     const newerExocadHeader = new TextEncoder().encode(
       new TextDecoder().decode(exocadHeader).replace("exocad GmbH 2019 - ", "EXOCAD GmbH 2025")
     );
