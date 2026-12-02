@@ -273,7 +273,11 @@ function selectedTexture(selected, referencedName) {
     || (jpgs.length === 1 ? jpgs[0] : null);
 }
 
-export async function prepareMeshUpload(files, PLYLoader, { ignoreTexture = false } = {}) {
+export async function prepareMeshUpload(files, PLYLoader, {
+  ignoreTexture = false,
+  preferSuppliedTexture = false,
+  confirmTexture = null,
+} = {}) {
   const selected = Array.from(files || []).filter(Boolean);
   const meshFile = selected.find((file) => isSupportedMeshFile(file?.name));
   if (!meshFile) return { file: null, baked: false, textureMissing: false };
@@ -295,7 +299,14 @@ export async function prepareMeshUpload(files, PLYLoader, { ignoreTexture = fals
       format,
       warning: "This legacy PLY already contains baked RGB colours; exact 3Shape round-tripping requires re-uploading the original 3Shape PLY.",
     };
-    if (format === "canonical-3shape") return {
+    const textureInfo = textureInfoFromPly(bytes);
+    let suppliedTexture = preferSuppliedTexture && textureInfo.name
+      ? selectedTexture(selected, textureInfo.name)
+      : null;
+    if (suppliedTexture && confirmTexture
+      && leafName(suppliedTexture.name) !== leafName(textureInfo.name)
+      && !confirmTexture(textureInfo.name, suppliedTexture.name)) suppliedTexture = null;
+    if (format === "canonical-3shape" && !suppliedTexture) return {
       file: meshFile,
       baked: false,
       textureMissing: false,
@@ -303,15 +314,14 @@ export async function prepareMeshUpload(files, PLYLoader, { ignoreTexture = fals
       warning: "",
     };
 
-    const textureInfo = textureInfoFromPly(bytes);
     if (!textureInfo.name) {
       return { file: meshFile, baked: false, textureMissing: false, format };
     }
-    const texture = textureInfo.is3Shape
+    const texture = preferSuppliedTexture ? suppliedTexture : textureInfo.is3Shape
       ? builtIn3ShapeTexture()
       : selectedTexture(selected, textureInfo.name);
     if (!texture) {
-      return { file: meshFile, baked: false, textureMissing: Boolean(textureInfo.name) };
+      return { file: meshFile, baked: false, textureMissing: true, textureName: textureInfo.name };
     }
 
     const image = await imagePixels(texture);

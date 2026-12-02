@@ -130,6 +130,16 @@ describe("applyTextureToGeometry", () => {
     expect(companion?.name).toBe("scan.jpg");
     expect(companion?.bytes).toBeInstanceOf(Uint8Array);
     expect(companion.bytes.subarray(0, 2)).toEqual(new Uint8Array([0xff, 0xd8]));
+    const image = { name: "renamed.jpg", type: "image/jpeg" };
+    const confirmTexture = jest.fn(() => false);
+    const options = { preferSuppliedTexture: true, confirmTexture };
+    const declined = await prepareMeshUpload([plyFile, image], FakePlyLoader, options);
+    expect(declined.file).toBe(plyFile);
+    expect(confirmTexture).toHaveBeenCalledWith("scan.jpg", "renamed.jpg");
+    confirmTexture.mockReturnValue(true);
+    const accepted = await prepareMeshUpload([plyFile, image], FakePlyLoader, options);
+    expect(accepted.baked).toBe(true);
+    expect(createImageBitmap).toHaveBeenCalledWith(image);
   });
 
   test("requires the provider, texture reference and one-dimensional UV layout", () => {

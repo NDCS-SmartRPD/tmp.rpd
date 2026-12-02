@@ -33,6 +33,7 @@ import {
   canonical3ShapeCompanion,
   classifyPlyHeatmap,
   prepareMeshUpload,
+  textureInfoFromPly,
 } from "../../viewer3d/plyTextureBake.js";
 import {
   buildSurveyHeatmapPlyPackage,
@@ -2332,7 +2333,7 @@ export function setHeatmapMode(mode) {
   const btn = preview3DState.heatmapToggleBtn;
   if (btn) btn.setAttribute("aria-pressed", normalized === "undercut" ? "true" : "false");
   // .is-off both dims the corner icon and hides the legend dropdown.
-  preview3DState.heatmapBoard?.classList.toggle("is-off", normalized !== "undercut");
+  syncExtraUndercutLegend();
   const occBtn = preview3DState.occlusionToggleBtn;
   if (occBtn) occBtn.setAttribute("aria-pressed", normalized === "occlusion" ? "true" : "false");
   preview3DState.occlusionBoard?.classList.toggle("is-off", normalized !== "occlusion");
@@ -3071,16 +3072,17 @@ async function uploadJawThumbnail(jaw) {
 // ---- Jaw STL upload and removal ------------------------------------------
 
 // One-shot .stl file picker; the input is removed as soon as a pick lands.
-function pickStlFile(onPick, accept = ".stl") {
+function pickStlFile(onPick, accept = ".stl", multiple = false) {
   const input = document.createElement("input");
   input.type = "file";
   input.accept = accept;
+  input.multiple = multiple;
   input.hidden = true;
   document.body.appendChild(input);
   input.addEventListener("change", () => {
-    const file = input.files?.[0];
+    const files = Array.from(input.files || []);
     input.remove();
-    if (file) onPick(file);
+    if (files.length) onPick(multiple ? files : files[0]);
   });
   input.click();
 }
@@ -3677,16 +3679,17 @@ async function renderExtraStl({ slotNumber, filename, data }) {
     await applyCanonical3ShapeTexture(geometry, sourceBytes);
   } else if (plyFormat === "legacy-rgb") {
     setMessage?.("Legacy RGB PLY loaded. Re-upload the original 3Shape PLY for exact round-tripping.");
-  } else if (plyFormat === "noncanonical-textured") {
-    setMessage?.("Noncanonical textured PLY loaded with the RGB compatibility fallback.");
   }
   const embeddedColors = kind === "ply" && Boolean(geometry.getAttribute("color"));
+  const missingTextureName = kind === "ply" && jaw && !embeddedColors
+    ? textureInfoFromPly(sourceBytes).name
+    : "";
   const extraUndercutSurface = jaw && kind === "stl"
     ? await computeExtraJawUndercutSurface(jaw, data, label)
     : null;
   const initialSurface = mode === "undercut" ? extraUndercutSurface : null;
-  const indexedFrameworkPly = kind === "ply" && FRAMEWORK_SLOTS.has(slotNumber) && geometry.index;
-  geometry = embeddedColors || indexedFrameworkPly
+  const indexedPly = kind === "ply" && geometry.index;
+  geometry = embeddedColors || indexedPly
     ? getDisplayGeometryForQuality(geometry, label)
     : jaw
     ? buildExtraJawGeometry(geometry, jaw, mode, label, initialSurface)
@@ -3740,11 +3743,13 @@ async function renderExtraStl({ slotNumber, filename, data }) {
     slotNumber,
     undercutSurface: extraUndercutSurface,
     embeddedColors,
+    missingTextureName,
     occlusionSurface: preview3DState.extraOcclusion?.[slotNumber] || null,
   };
   if (jaw) {
     invalidateExtraOcclusionHeatmaps();
-    if (preview3DState.extraGroups[1]?.data && preview3DState.extraGroups[3]?.data) {
+    if (!missingTextureName && preview3DState.extraGroups[1]?.data && preview3DState.extraGroups[3]?.data
+      && !preview3DState.extraGroups[1].missingTextureName && !preview3DState.extraGroups[3].missingTextureName) {
       ensureExtraOcclusionHeatmaps().catch((err) => {
         console.warn("[preview3D] extra-slot occlusion precompute failed", err);
       });
@@ -3757,7 +3762,8 @@ async function repaintExtraJawHeatmaps() {
   const mode = preview3DState.heatmapMode === "occlusion" ? "occlusion" : "undercut";
   for (const entry of Object.values(preview3DState.extraGroups || {})) {
     const jaw = entry?.jaw;
-    if (jaw && mode === "undercut" && !entry.embeddedColors && !entry.undercutSurface && entry.data) {
+    if (jaw && mode === "undercut" && meshFileKind(entry.filename) !== "ply"
+      && !entry.embeddedColors && !entry.undercutSurface && entry.data) {
       entry.undercutSurface = await computeExtraJawUndercutSurface(
         jaw,
         entry.data,
@@ -3826,7 +3832,7 @@ async function deleteExtraStl(slotNumber) {
 
 // Upload a user-picked STL into a specific slot (or the next free slot when no
 // target is given), then render it.
-async function uploadExtraStl(files, targetSlot = null) {
+async function uploadExtraStl(files, targetSlot = null, saveWithoutTexture = false) {
   if (!state.caseIntID) {
     setMessage?.("Open a case before uploading a 3D file.");
     return;
@@ -3854,7 +3860,8 @@ async function uploadExtraStl(files, targetSlot = null) {
     }
     freeSlot = targetSlot;
   } else {
-    freeSlot = EXTRA_STL_SLOTS.find((n) => !preview3DState.occupiedSlots.has(n) && !uploading.has(n));
+    freeSlot = EXTRA_STL_SLOTS.find((n) => !preview3DState.occupiedSlots.has(n)
+      && !uploading.has(n) && !preview3DState.extraGroups[n]?.pendingFile);
   }
   if (!freeSlot) {
     setMessage?.("All 4 extra 3D file slots are in use. Delete one first.");
@@ -3874,6 +3881,10 @@ async function uploadExtraStl(files, targetSlot = null) {
   try {
     prepared = await prepareMeshUpload(selection, PLYLoader, {
       ignoreTexture: FRAMEWORK_SLOTS.has(freeSlot),
+      preferSuppliedTexture: !FRAMEWORK_SLOTS.has(freeSlot),
+      confirmTexture: (expected, supplied) => window.confirm(
+        `This PLY references "${expected}". Use "${supplied}" for this slot?`
+      ),
     });
   } catch (error) {
     console.error("[preview3D] PLY texture bake failed", error);
@@ -3885,8 +3896,22 @@ async function uploadExtraStl(files, targetSlot = null) {
     setMessage?.("No supported 3D file was selected.");
     return;
   }
-  if (prepared?.textureMissing) {
-    setMessage?.("Select the PLY and its referenced JPG together to include the 3Shape heatmap.");
+  if (prepared.textureMissing && !saveWithoutTexture) {
+    if (!preview3DState.extraGroups[freeSlot]?.pendingFile) {
+      try {
+        const data = await fileToBase64(file);
+        await renderExtraStl({ slotNumber: freeSlot, filename: file.name, data });
+      } catch (error) {
+        console.error("[preview3D] geometry-only preview failed", error);
+        setMessage?.("Could not preview this PLY mesh.");
+        return;
+      }
+      const entry = preview3DState.extraGroups[freeSlot];
+      if (!entry) return;
+      entry.pendingFile = file;
+      if (isUpload3dModalOpen()) enterExtraStlStage();
+    }
+    renderUpload3dList();
     return;
   }
   // Draw this slot's row as an inline progress bar, then start the upload.
@@ -3934,6 +3959,7 @@ async function uploadExtraStl(files, targetSlot = null) {
       }
     }
     preview3DState.occupiedSlots.add(freeSlot);
+    removeExtraStlMesh(freeSlot);
     await renderExtraStl({ slotNumber: freeSlot, filename: file.name, data: base64 });
     if (prepared?.warning) setMessage?.(prepared.warning);
     // Uploads always come from the open panel, so stage the new file (this is what puts
@@ -3968,7 +3994,8 @@ function cancelExtraStlUpload(slot) {
 }
 
 function pickAndUploadExtraStl(slot) {
-  pickStlFile((file) => uploadExtraStl(file, slot), ".stl,.ply");
+  const jawSlot = Boolean(EXTRA_SLOT_JAW[slot]);
+  pickStlFile((files) => uploadExtraStl(files, slot), jawSlot ? ".stl,.ply,.jpg,.jpeg" : ".stl,.ply", jawSlot);
 }
 
 // Toggle ONE uploaded extra STL (clicking its file icon). Each slot has its own group in
@@ -3981,6 +4008,15 @@ function toggleExtraStlVisibility(slot, iconEl) {
   }
   entry.group.visible = !entry.group.visible;
   iconEl?.classList.toggle("is-hidden-extra", !entry.group.visible);
+  syncExtraUndercutLegend();
+}
+
+function syncExtraUndercutLegend() {
+  const hasVisibleColours = Object.values(preview3DState.extraGroups || {}).some((entry) =>
+    entry.jaw && entry.group.visible && (entry.embeddedColors || hasUndercutSurface(entry.undercutSurface))
+  );
+  preview3DState.heatmapBoard?.classList.toggle("is-off",
+    preview3DState.heatmapMode !== "undercut" || (preview3DState.extrasVisible && !hasVisibleColours));
 }
 
 // Show/hide every loaded extra STL at once; the panel rows re-render so their icons
@@ -4299,6 +4335,7 @@ function setSlotUploadProgress(slot, frac) {
 // Always render all four named slots in order: an occupied slot shows its filename with
 // show/hide + delete; an empty slot shows its name with its own upload button.
 function renderUpload3dList() {
+  syncExtraUndercutLegend();
   const modal = preview3DState.upload3dModal;
   if (!modal) return;
   const list = modal.list;
@@ -4312,7 +4349,7 @@ function renderUpload3dList() {
   EXTRA_STL_SLOTS.forEach((slot) => {
     if (preview3DState.uploadingSlots.has(slot)) {
       list.appendChild(buildUpload3dUploadingRow(slot));
-    } else if (occupied.has(slot)) {
+    } else if (occupied.has(slot) || preview3DState.extraGroups[slot]?.pendingFile) {
       const filename = preview3DState.extraFileNames[slot] || `slot${slot}.stl`;
       list.appendChild(buildUpload3dFileRow(slot, filename));
     } else {
@@ -4345,6 +4382,7 @@ function restyleFrameworkSlots() {
 // One populated file row: file icon w/ slot number (click to show/hide just
 // this file in the 3D view), X delete, filename.
 function buildUpload3dFileRow(slot, filename) {
+  const entry = preview3DState.extraGroups[slot];
   const row = document.createElement("div");
   row.className = "upload3d-row";
 
@@ -4376,7 +4414,12 @@ function buildUpload3dFileRow(slot, filename) {
     title: `Delete ${filename}`,
   });
   xBtn.classList.add("upload3d-row-delete");
-  xBtn.addEventListener("click", () => deleteExtraStl(slot));
+  xBtn.addEventListener("click", () => {
+    if (entry?.pendingFile) {
+      removeExtraStlMesh(slot);
+      renderUpload3dList();
+    } else deleteExtraStl(slot);
+  });
 
   const text = document.createElement("div");
   text.className = "upload3d-row-text";
@@ -4389,6 +4432,24 @@ function buildUpload3dFileRow(slot, filename) {
   name.title = filename;
   text.appendChild(slotName);
   text.appendChild(name);
+  if (entry?.missingTextureName) {
+    const status = document.createElement("small");
+    status.textContent = `Undercut colours unavailable. Expected ${entry.missingTextureName}.`;
+    text.appendChild(status);
+    if (entry.pendingFile) {
+      const add = document.createElement("button");
+      add.type = "button";
+      add.textContent = "Add texture";
+      add.addEventListener("click", () => pickStlFile(
+        (image) => uploadExtraStl([entry.pendingFile, image], slot), ".jpg,.jpeg"
+      ));
+      const save = document.createElement("button");
+      save.type = "button";
+      save.textContent = "Save without colours";
+      save.addEventListener("click", () => uploadExtraStl(entry.pendingFile, slot, true));
+      text.append(add, save);
+    }
+  }
 
   row.appendChild(icon);
   row.appendChild(xBtn);
