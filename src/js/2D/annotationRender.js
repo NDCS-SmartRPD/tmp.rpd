@@ -130,8 +130,8 @@ function flatTintMatrixValues(hex) {
   );
 }
 
-// Flange art = pink band + white denture tooth with black lines; the band is its only
-// bright, bluer-than-green part, so this alpha row masks it.
+// Flange art = pink band + tooth-coloured denture tooth (tan fill, gold lines); the band is
+// its only bright, bluer-than-green part, so this alpha row masks it.
 const FLANGE_BAND_MASK_VALUES = "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 10 -20 20 0 -10";
 
 // Fill alpha of the pink-part art (153/255). Pieces in the base layer divide it out to draw
