@@ -21,6 +21,7 @@ import {
   updateCaseToothShade,
   publishCaseToothShade,
   watchCaseToothShade,
+  watchCaseStatus,
 } from "../2D/caseNote.js";
 import {
   ENRICH_CONCURRENCY,
@@ -3087,6 +3088,18 @@ if (filterSel) filterSel.addEventListener("change", () => applyClientFilters());
       });
     }
   }
+
+  // A status set on the 2D page in another tab (Save & Return's prompt, Approve):
+  // repaint the row, its Needs-action flag, the stage counts and the open pane, as
+  // a pick from the status menu here would.
+  watchCaseStatus((caseIntId, status) => {
+    const cached = currentCases.find(
+      (c) => String(c.id ?? c.case_int_id) === String(caseIntId)
+    );
+    if (!cached) return;
+    paintCaseStatus(cached, status);
+    scheduleEnrichCacheSave();
+  });
 
   // ✅ START CASE 按钮绑定逻辑（使用 class 绑定方案 B）
   const startBtn = document.querySelector(".start-case-button");

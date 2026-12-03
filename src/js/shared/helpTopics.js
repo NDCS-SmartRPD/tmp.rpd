@@ -1134,7 +1134,7 @@ export const HELP_TOPICS = [
     keywords: ["save", "keep", "store", "commit", "persist", "design", "work"],
     phrases: ["how do i save", "how do i save my design", "does it save automatically"],
     answer:
-      "Save is in the footer menu of the 2D design — it writes both jaws back to the server. Leaving without saving prompts you to Save & Return or return anyway.",
+      "Save is in the footer menu of the 2D design — it writes both jaws back to the server. Leaving without saving prompts you to Save & Return or return anyway. For a case not yet at 2D design approved, Save & Return then asks whether to update the case status, with 2D design approved already selected.",
     steps: [
       { text: "Select the menu button in the footer bar.", selector: APP_MENU },
       { text: "Choose Save and wait for the confirmation message.", selector: "#sidebarSaveBtn", ...IN_APP_MENU },

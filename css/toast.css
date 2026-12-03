@@ -198,6 +198,14 @@
 .app-confirm-ok:hover {
   background: var(--primary-stronger);
 }
+/* A caller may hold OK back until its content has something to confirm (the
+   2D page's status prompt waits for a different status). */
+.app-confirm-ok:disabled,
+.app-confirm-ok:disabled:hover {
+  background: var(--primary-strong);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 /* Variants tint the icon badge + confirm button. */
 .app-confirm-info .app-confirm-icon {

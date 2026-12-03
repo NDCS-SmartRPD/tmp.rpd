@@ -6,6 +6,7 @@ import { API_BASE, MACHINE_ID, getLoggedInUser } from "../shared/api.js";
 import { toDateInputValue } from "../shared/timestamps.js";
 import { createCaseHistory } from "../shared/caseHistory.js";
 import { auditedCaseWrite } from "../shared/caseActivitySignal.js";
+import { logApi } from "../shared/apiLog.js";
 
 // getLoggedInUser rather than ApiClient.js's shared VIEWER_UUID: these case
 // endpoints authenticate as the signed-in user.
@@ -146,6 +147,37 @@ export function watchCaseToothShade(cb) {
   return () => window.removeEventListener("storage", onStorage);
 }
 
+const STATUS_PREFIX = "caseStatus:";
+
+// Announces a case's new status to other tabs, chiefly the case list that opened this
+// one: without it that list keeps the old status and Needs-action flag until a reload.
+export function publishCaseStatus(caseIntID, status) {
+  return lsSet(
+    storageKey(STATUS_PREFIX, caseIntID),
+    JSON.stringify({ status: status ?? "", at: Date.now() })
+  );
+}
+
+// Call `cb(caseIntID, status)` when another tab publishes. "" is N/A. Returns an
+// unsubscribe.
+export function watchCaseStatus(cb) {
+  const onStorage = (e) => {
+    if (!e.key?.startsWith(STATUS_PREFIX) || !e.newValue) return;
+    const raw = e.key.slice(STATUS_PREFIX.length);
+    const n = Number(raw);
+    let status;
+    try {
+      status = JSON.parse(e.newValue).status;
+    } catch {
+      return; // malformed payload — ignore
+    }
+    if (typeof status !== "string") return;
+    cb(raw !== "" && Number.isFinite(n) ? n : raw, status);
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
+}
+
 // `YYYY-MM-DD` to the Unix SECONDS additionalcasedetails.due_date uses, parsed in local
 // time so the displayed day round-trips. Returns null for empty/invalid.
 function dateInputToEpochSeconds(isoDate) {
@@ -159,20 +191,27 @@ function dateInputToEpochSeconds(isoDate) {
 export async function fetchAdditionalCaseDetails(caseIntID) {
   const user = getLoggedInUser();
   if (!user?.uuid || caseIntID == null) return { ok: false, detail: null };
+  const label = "POST /additionalcasedetails/getall";
   const res = await postJson("additionalcasedetails/getall", [
     { machine_id: MACHINE_ID, uuid: user.uuid, caseIntID },
   ]);
+  if (!res) {
+    console.warn(`[API] ✗ ${label}: no response (offline or blocked)`);
+    return { ok: false, detail: null };
+  }
   // 404 = this case has no row yet, which is a valid starting point — a brand
   // new case (createCase.js's post-creation due-date/comment write) always
   // hits this on its first save. Without this, patchAdditionalCaseDetails
   // below reads it as a failure and silently refuses to write at all.
-  if (res?.status === 404) return { ok: true, detail: null };
-  if (!res?.ok) return { ok: false, detail: null };
+  if (res.status === 404) return { ok: true, detail: null };
+  logApi(res, label);
+  if (!res.ok) return { ok: false, detail: null };
   try {
     const arr = await res.json();
     const detail = Array.isArray(arr) ? arr.at(-1) ?? null : null;
     return { ok: true, detail };
-  } catch {
+  } catch (err) {
+    console.warn(`[API] ✗ ${label}: response isn't JSON`, err);
     return { ok: false, detail: null };
   }
 }
@@ -235,9 +274,14 @@ export async function updateCaseToothShade(caseIntID, toothShade) {
 export const STATUS_2D_DESIGN_APPROVED = "2D design approved";
 export const STATUS_3D_DESIGN_APPROVED = "3D design approved";
 
+// Every status the 2D page writes (Approve, 3D approve, Save & Return's prompt) is
+// announced to the case list tab, so its row follows without a reload.
 export async function updateCaseStatus(caseIntID, newStatus) {
   const updated = await patchAdditionalCaseDetails(caseIntID, { new_status: newStatus });
-  if (updated) await createCaseHistory(caseIntID, newStatus);
+  if (updated) {
+    publishCaseStatus(caseIntID, newStatus);
+    await createCaseHistory(caseIntID, newStatus);
+  }
   return updated;
 }
 

@@ -34,7 +34,8 @@ import {
 import { applyJawStructDesign } from "./jawStructApply.js";
 import { applyDesignProposal, buildDesignProposal } from "./JawDesignProposal.js";
 import { classifyArch } from "./JawDesign.js";
-import { logApi } from "../shared/apiLog.js";
+import { askStatusAfterSave, applyStatusAfterSave } from "./saveStatusPrompt.js";
+import { logApi, statusLabel } from "../shared/apiLog.js";
 import { toast, flashToast, confirmModal } from "../shared/toast.js";
 import { VIEWER_UUID } from "../shared/config.js";
 import { API_BASE, MACHINE_ID, getLoggedInUser } from "../shared/api.js";
@@ -1688,18 +1689,45 @@ function bindBackNavigationDialog(locks) {
   };
   window.__ann2dSaveCurrent = saveCurrent;
 
-  saveBackBtn.addEventListener("click", async () => {
-    const { saved, posted } = await saveCurrent();
-    // flashToast survives the navigation below and shows on the next page.
-    if (posted) {
-      flashToast("Saved successfully", "success");
+  // Save & Return, from the dock and from this dialog. Once the design is on the
+  // server, offers a case status update before leaving (see saveStatusPrompt.js).
+  let returnInFlight = false;
+  const saveAndReturn = async () => {
+    if (returnInFlight) return;
+    returnInFlight = true;
+    try {
+      const { saved, posted } = await saveCurrent();
+      if (!posted) {
+        if (saved) toast.warning("Saved as local draft; server save failed. Please try again.");
+        else toast.error("Could not save. Please try again.");
+        return;
+      }
+      closeModal();
+      let flash = "Saved successfully";
+      const status = await askStatusAfterSave(state.caseIntID);
+      if (status) {
+        setSaveButtonsBusy(true);
+        setSaveIndicator("saving", "Updating status...");
+        const updated = await applyStatusAfterSave(state.caseIntID, status);
+        setSaveButtonsBusy(false);
+        refreshUnsavedState();
+        if (!updated) {
+          // Stay: returning usually closes this tab, and a queued toast with it, so
+          // the user would never learn the status is unchanged.
+          toast.warning("Design saved, but the case status couldn't be updated. Please try again.");
+          return;
+        }
+        flash = `Saved. Status updated to ${statusLabel(status)}.`;
+      }
+      // flashToast survives the navigation below and shows on the next page.
+      flashToast(flash, "success");
       returnToCaseList();
-    } else if (saved) {
-      toast.warning("Saved as local draft; server save failed. Please try again.");
-    } else {
-      toast.error("Could not save. Please try again.");
+    } finally {
+      returnInFlight = false;
     }
-  });
+  };
+
+  saveBackBtn.addEventListener("click", saveAndReturn);
 
   document.getElementById("stickySaveBtn")?.addEventListener("click", async () => {
     const { saved, posted } = await saveCurrent();
@@ -1708,17 +1736,7 @@ function bindBackNavigationDialog(locks) {
     else toast.error("Save failed.");
   });
 
-  document.getElementById("stickySaveReturnBtn")?.addEventListener("click", async () => {
-    const { saved, posted } = await saveCurrent();
-    if (posted) {
-      flashToast("Saved successfully", "success");
-      returnToCaseList();
-    } else if (saved) {
-      toast.warning("Saved as local draft; server save failed. Please try again.");
-    } else {
-      toast.error("Could not save. Please try again.");
-    }
-  });
+  document.getElementById("stickySaveReturnBtn")?.addEventListener("click", saveAndReturn);
 
   document.addEventListener("keydown", async (event) => {
     const key = String(event.key || "").toLowerCase();
