@@ -377,7 +377,10 @@ export function openThemedCalendar(anchor, { value = "", onPick, allowClear = tr
 
 // Swaps a native <input type="date">'s picker for the themed calendar, firing
 // input/change so existing listeners keep working. `onPick(iso|null)` is extra.
-export function attachThemedCalendar(input, { allowClear = true, onPick } = {}) {
+// With `format(iso)` (for a type="text" field), the field shows the formatted
+// date and keeps the real YYYY-MM-DD in `input.dataset.iso`; read that instead
+// of `.value`, and clear both to reset it.
+export function attachThemedCalendar(input, { allowClear = true, onPick, format } = {}) {
   if (!input || input.dataset.tcal === "1") return;
   input.dataset.tcal = "1";
   input.readOnly = true;
@@ -391,10 +394,15 @@ export function attachThemedCalendar(input, { allowClear = true, onPick } = {}) 
       return;
     }
     openThemedCalendar(input, {
-      value: input.value,
+      value: format ? input.dataset.iso || "" : input.value,
       allowClear,
       onPick: (iso) => {
-        input.value = iso || "";
+        if (format) {
+          input.dataset.iso = iso || "";
+          input.value = iso ? format(iso) : "";
+        } else {
+          input.value = iso || "";
+        }
         input.dispatchEvent(new Event("input", { bubbles: true }));
         input.dispatchEvent(new Event("change", { bubbles: true }));
         onPick?.(iso);

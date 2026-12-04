@@ -1,7 +1,7 @@
 import { lol } from "../shared/crypt.js";
 import { getAppBasePath } from "../shared/pageContext.js";
 import { buildThreeDViewerUrl, createSharedThreeDViewerUrl } from "../shared/caseLinks.js";
-import { toast, confirmModal, openThemedCalendar, attachThemedCalendar } from "../shared/toast.js";
+import { toast, confirmModal, openThemedCalendar, attachThemedCalendar, calIsoFromDate } from "../shared/toast.js";
 import { openSelectMenu, closeSelectMenu, isSelectMenuOpenFor } from "../shared/selectMenu.js";
 import { logApi, statusLabel, STATUS_LABELS } from "../shared/apiLog.js";
 import { reportHtmlToDocxBytes } from "../shared/accessibility.js";
@@ -1682,58 +1682,130 @@ function displayCaseDetails(data) {
   }
 }
 
+// Local-day YYYY-MM-DD of a case's creation_date (ms or seconds), "" if unset.
+function caseCreatedYmd(item) {
+  if (!item.creation_date) return "";
+  const raw = String(item.creation_date);
+  const d = new Date(Number(item.creation_date) * (raw.length === 13 ? 1 : 1000));
+  return Number.isNaN(d.getTime()) ? "" : calIsoFromDate(d);
+}
+
+// Deleted cases are hidden by default; the "View" link under Total Deleted
+// Cases flips to showing ONLY deleted cases.
+function isCaseInCurrentView(item) {
+  return deletedOnlyView ? isCaseDeleted(item) : !isCaseDeleted(item);
+}
+
+// Fixed three-letter months: some locales' short form for September is "Sept".
+const PICKED_DATE_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "2026-12-04" → "04 Dec 2026", shown in the admin From/To date fields.
+function formatPickedDate(iso) {
+  const [y, m, d] = String(iso).split("-");
+  const month = PICKED_DATE_MONTHS[Number(m) - 1];
+  return y && month && d ? `${d} ${month} ${y}` : String(iso);
+}
+
+// The date search. The admin page has a From → To pair (#dateToInput) that
+// shows "04 Dec 2026" and keeps the YYYY-MM-DD in data-iso; the user case list
+// has only #dateFilterInput (a native date input) and keeps its single-day match.
+function readDateRange() {
+  const fromInput = document.getElementById("dateFilterInput");
+  const toInput = document.getElementById("dateToInput");
+  if (!toInput) return { from: fromInput?.value || "", to: "", isRange: false };
+  const from = fromInput?.dataset.iso || "";
+  const to = toInput.dataset.iso || "";
+  // A backwards range still means "between these two days".
+  if (from && to && from > to) return { from: to, to: from, isRange: true };
+  return { from, to, isRange: true };
+}
+
+// YYYY-MM-DD strings compare correctly as plain strings. Both ends inclusive.
+function matchesDateFilter(ymd, { from, to, isRange }) {
+  if (!from && !to) return true;
+  if (!ymd) return false;
+  if (!isRange) return ymd === from;
+  return (!from || ymd >= from) && (!to || ymd <= to);
+}
+
 function applyClientFilters() {
   // Two search boxes (desktop toolbar, phone header bar) but only one visible at
   // a time, so take whichever actually holds a query.
   const searchInput = document.getElementById("searchCaseInput");
   const mobileSearch = document.getElementById("mobileSearchInput");
-  const dateInput = document.getElementById("dateFilterInput");
   const todayOnly = document.getElementById("todayOnly");
 
   // Keep the stat-card counts in sync with the underlying list (they reflect
   // the whole non-deleted list, independent of the active stage/search).
   updateStatFilterCounts();
+  // Admin toolbar: each active filter's own match count.
+  updateAdminFilterCounts();
   // Grey the date/status controls while they hold no real selection.
   syncSearchPlaceholderState();
 
   const q = (mobileSearch?.value || searchInput?.value || "").trim().toLowerCase();
-  const dateVal = dateInput?.value || "";
+  const dateRange = readDateRange();
   const todayFlag = !!todayOnly?.checked;
+  const todayYmd = calIsoFromDate(new Date());
   const username = getLoggedInUser()?.username;
 
-  const today = new Date();
   const base = currentCases.filter((item) => {
-    // Deleted cases are hidden by default; the "View" link under Total Deleted
-    // Cases flips to showing ONLY deleted cases.
-    if (deletedOnlyView) {
-      if (!isCaseDeleted(item)) return false; // deleted-only view
-    } else if (isCaseDeleted(item)) {
-      return false; // default: hide removed cases
-    }
+    if (!isCaseInCurrentView(item)) return false;
 
     const caseName = (item.case_id || "").toLowerCase();
     const matchName = !q || caseName.includes(q);
 
-    const createdDate = item.creation_date
-      ? new Date(Number(item.creation_date) * (String(item.creation_date).length === 13 ? 1 : 1000))
-      : null;
-
-    const createdYmd = createdDate && !Number.isNaN(createdDate.getTime())
-      ? `${createdDate.getFullYear()}-${String(createdDate.getMonth() + 1).padStart(2, "0")}-${String(createdDate.getDate()).padStart(2, "0")}`
-      : "";
-
-    const matchDate = !dateVal || createdYmd === dateVal;
-    const matchToday = !todayFlag || (
-      createdDate &&
-      createdDate.getFullYear() === today.getFullYear() &&
-      createdDate.getMonth() === today.getMonth() &&
-      createdDate.getDate() === today.getDate()
-    );
+    const createdYmd = caseCreatedYmd(item);
+    const matchDate = matchesDateFilter(createdYmd, dateRange);
+    const matchToday = !todayFlag || createdYmd === todayYmd;
 
     return matchName && matchDate && matchToday && matchesCaseListFilter(linkedFilter, item, username);
   });
 
   populateTable(base);
+}
+
+// Admin toolbar badges: how many cases each active filter matches ON ITS OWN
+// (within the current active/deleted view), shown beside that filter only while
+// it's on. The table itself still shows the overlap of every active filter.
+// No-op on the user case list, which has no such badges.
+function updateAdminFilterCounts() {
+  const todayEl = document.getElementById("todayFilterCount");
+  const dateEl = document.getElementById("dateFilterCount");
+  const statusEl = document.getElementById("statusFilterCount");
+  if (!todayEl && !dateEl && !statusEl) return;
+
+  const todayOn = !!document.getElementById("todayOnly")?.checked;
+  const dateRange = readDateRange();
+  const dateOn = !!(dateRange.from || dateRange.to);
+  const statusVal = document.getElementById("filter-status")?.value || "all";
+  const statusOn = statusVal !== "all";
+
+  const todayYmd = calIsoFromDate(new Date());
+  let today = 0;
+  let date = 0;
+  let status = 0;
+  for (const item of currentCases) {
+    if (!isCaseInCurrentView(item)) continue;
+    const ymd = caseCreatedYmd(item);
+    if (todayOn && ymd === todayYmd) today += 1;
+    if (dateOn && matchesDateFilter(ymd, dateRange)) date += 1;
+    if (statusOn && apiStatusToValue(item.new_status) === statusVal) status += 1;
+  }
+
+  const plural = (n) => `${n} ${n === 1 ? "case" : "cases"}`;
+  const setBadge = (el, on, n, what) => {
+    if (!el) return;
+    // The whole chip darkens while its filter is on, like "Filter Created Today".
+    el.closest(".cm-chip")?.classList.toggle("is-active", on);
+    el.hidden = !on;
+    el.textContent = on ? String(n) : "";
+    if (on) el.title = `${plural(n)} ${what}`;
+    else el.removeAttribute("title");
+  };
+  setBadge(todayEl, todayOn, today, "created today");
+  setBadge(dateEl, dateOn, date, "created in this date range");
+  setBadge(statusEl, statusOn, status, "with this status");
 }
 
 // The bar naming a dashboard filter, above the table at every width (the stat
@@ -2906,13 +2978,23 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("createCaseBtn")?.click();
     });
     // Themed calendar for the "Search by Date" filter (allow clearing the filter).
-    if (dateInput) attachThemedCalendar(dateInput, { allowClear: true });
+    // The admin page adds a "To" field (#dateToInput) for a From → To range.
+    // On the admin page both fields show "04 Dec 2026" (YYYY-MM-DD in data-iso).
+    const dateToInput = document.getElementById("dateToInput");
+    const rangeFormat = dateToInput ? { format: formatPickedDate } : {};
+    if (dateInput) attachThemedCalendar(dateInput, { allowClear: true, ...rangeFormat });
+    if (dateToInput) attachThemedCalendar(dateToInput, { allowClear: true, ...rangeFormat });
     dateInput?.addEventListener("change", applyClientFilters);
+    dateToInput?.addEventListener("change", applyClientFilters);
     todayOnly?.addEventListener("change", applyClientFilters);
     searchBtn?.addEventListener("click", applyClientFilters);
     clearDateBtn?.addEventListener("click", () => {
-      if (!dateInput) return;
-      dateInput.value = "";
+      if (!dateInput && !dateToInput) return;
+      for (const input of [dateInput, dateToInput]) {
+        if (!input) continue;
+        input.value = "";
+        delete input.dataset.iso;
+      }
       applyClientFilters();
     });
     // Each reload fires ~30 parallel calls, and a burst earns a 403 with no CORS

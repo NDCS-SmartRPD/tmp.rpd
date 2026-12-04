@@ -168,27 +168,48 @@
           </button>
         </div>
 
-        <div class="cm-toolbar">
+        <div class="cm-toolbar cm-case-filter-bar">
           <label class="cm-chip cm-chip-filter cm-chip-toggle" id="todayFilterChip">
             <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
             <input type="checkbox" id="todayOnly" class="cm-toggle-input" />
             <span>Filter Created Today</span>
+            <!-- Per-filter match counts, filled by updateAdminFilterCounts() in
+                 caseManagement.js and shown only while that filter is on. -->
+            <span class="cm-count cm-filter-count" id="todayFilterCount" hidden></span>
           </label>
 
           <div class="cm-chip cm-chip-filter">
             <i class="fa-regular fa-calendar" aria-hidden="true"></i>
             <label for="dateFilterInput">Search by Date</label>
+            <!-- From → To range (either side may be left empty). The From field
+                 keeps the #dateFilterInput id shared with the user case list.
+                 type="text" so they can show a From/To placeholder; the themed
+                 calendar (attachThemedCalendar) makes them read-only pickers that
+                 hold a YYYY-MM-DD value. -->
             <input
-              type="date"
+              type="text"
               id="dateFilterInput"
-              class="cm-date-input"
+              class="cm-date-input cm-date-range-input"
+              placeholder="From"
+              aria-label="From date"
+              autocomplete="off"
             />
+            <span class="cm-date-sep" aria-hidden="true">&rarr;</span>
+            <input
+              type="text"
+              id="dateToInput"
+              class="cm-date-input cm-date-range-input"
+              placeholder="To"
+              aria-label="To date"
+              autocomplete="off"
+            />
+            <span class="cm-count cm-filter-count" id="dateFilterCount" hidden></span>
             <button
               id="clearDateBtn"
               type="button"
               class="cm-date-clear"
-              title="Clear date"
-              aria-label="Clear date filter"
+              title="Clear dates"
+              aria-label="Clear date range filter"
             >
               <i class="fa fa-xmark" aria-hidden="true"></i>
             </button>
@@ -212,6 +233,7 @@
               <option value="delivered">Delivered</option>
               <option value="completed">Completed</option>
             </select>
+            <span class="cm-count cm-filter-count" id="statusFilterCount" hidden></span>
           </div>
 
           <!-- Phone-only sort picker. Tablet/desktop sort via clickable table

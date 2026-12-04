@@ -2712,6 +2712,59 @@ body.is-admin .cm-admin-stats:not([hidden]) {
   box-shadow: 0 0 0 2px var(--primary, #3bae95);
 }
 
+/* ============ Admin case-list filter bar (.cm-case-filter-bar) ============ */
+/* Scoped to the admin case list; the user/machine admin pages share .cm-chip. */
+
+/* Slightly smaller text across the bar. */
+.cm-case-filter-bar .cm-chip { font-size: 12px; }
+.cm-case-filter-bar .cm-chip i { font-size: 12px; }
+.cm-case-filter-bar .cm-chip-filter label { font-size: 11px; }
+.cm-case-filter-bar .cm-date-input,
+.cm-case-filter-bar .cm-filter-select,
+.cm-case-filter-bar .cm-search-input { font-size: 12px; }
+
+/* "Search by Date" From → To: compact text fields (themed calendar pickers)
+   with a centred From / To placeholder, sized to fit "04 Dec 2026". */
+.cm-date-range-input { width: 84px; flex: 0 1 auto; text-align: center; }
+.cm-date-range-input::placeholder { color: var(--muted); font-weight: 500; }
+.cm-date-sep { color: var(--muted); font-size: 11px; flex: 0 0 auto; }
+
+/* Active filter = dark chip, matching "Filter Created Today" when checked.
+   caseManagement.js (updateAdminFilterCounts) sets .is-active while the
+   filter holds a value. */
+.cm-case-filter-bar .cm-chip-filter.is-active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #fff;
+}
+.cm-case-filter-bar .cm-chip-filter.is-active label,
+.cm-case-filter-bar .cm-chip-filter.is-active .cm-date-input,
+.cm-case-filter-bar .cm-chip-filter.is-active .cm-filter-select { color: #fff; }
+/* Keep the opened status list readable (the closed select is white-on-dark). */
+.cm-case-filter-bar .cm-chip-filter.is-active .cm-filter-select option {
+  color: var(--ink);
+  background: #fff;
+}
+.cm-case-filter-bar .cm-chip-filter.is-active .cm-date-input::placeholder { color: rgba(255, 255, 255, 0.55); }
+.cm-case-filter-bar .cm-chip-filter.is-active .cm-date-sep,
+.cm-case-filter-bar .cm-chip-filter.is-active .cm-date-clear { color: rgba(255, 255, 255, 0.7); }
+.cm-case-filter-bar .cm-chip-filter.is-active .cm-date-clear:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+/* Per-filter match count: a small circle right of the filter (reuses .cm-count).
+   Shown only while that filter is on; the [hidden] rule is needed because
+   .cm-count's display:inline-flex would otherwise override the attribute. */
+.cm-filter-count {
+  flex: 0 0 auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 10px;
+}
+.cm-filter-count[hidden] { display: none; }
+
 /* Case-name search chip: input styled to match the date/select controls. */
 .cm-chip-search { flex: 1 1 220px; justify-content: flex-start; min-width: 160px; }
 .cm-search-input {
