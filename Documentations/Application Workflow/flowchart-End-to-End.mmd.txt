@@ -1,0 +1,144 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#f1f3f5', 'primaryBorderColor': '#868e96', 'primaryTextColor': '#16212b', 'lineColor': '#56626d', 'clusterBkg': '#fafbfc', 'clusterBorder': '#ced4da', 'fontFamily': 'Segoe UI, Helvetica, Arial, sans-serif', 'fontSize': '16px' }, 'flowchart': { 'curve': 'basis', 'nodeSpacing': 40, 'rankSpacing': 55, 'htmlLabels': true } } }%%
+%% SmartRPD end-to-end workflow: a Mermaid version of "SmartRPD End-to-End Workflow.png".
+%% The PNG was exported from a whiteboard, not rendered from this file. Both hold the same steps,
+%% arrows and labels, but the layout differs: keep the PNG as the picture, this file as editable text.
+%% How a case moves from sign-in to delivery, step by step, as the code works on 7 December 2026.
+%% Colour key: yellow = the two status changes the app makes itself; blue = the desktop app;
+%% grey = every other step (every other status is picked by hand). Pills start or end a path.
+%% Alongside the flow: chat, Case Activity log, version history, notifications and the help bot.
+%% Download a case ZIP (scans, surveyed PLYs, Extra 3D files) from its row on the Case List.
+%% Mermaid stacks the sections top to bottom; the PNG puts them side by side, left to right.
+%% Paste into https://mermaid.live (or any Mermaid renderer) to view.
+
+flowchart TD
+    classDef step fill:#f1f3f5,stroke:#868e96,stroke-width:1px,color:#16212b;
+    classDef auto fill:#ffd43b,stroke:#e0a800,stroke-width:1.5px,color:#16212b;
+    classDef desktop fill:#74b9f5,stroke:#1f6fc5,stroke-width:1.5px,color:#0b1d33;
+
+    subgraph SIGNIN["Sign in · index.html"]
+        S1(["Open SmartRPD"]) --> S2("Sign in with username and password")
+        S2 --> S3{"Admin account?"}
+        S3 -->|"Yes"| S4("Open the Admin console")
+        S4 --> S5("Approve sign-ups, manage users")
+        S6("Request sign-up or reset password") -.-> S2
+    end
+
+    subgraph CASE["Case setup · Case List"]
+        C1("Open the Case List") --> C2{"New case?"}
+        C2 -->|"Yes"| C3("Click Create New Case")
+        C3 --> C4("Enter name, request date, tooth shade")
+        C4 --> C5("Invite users")
+        C5 --> C6("Upload jaw scans and reference images")
+        C6 --> C7("Click Save or Save & Start")
+        C7 --> C8{"Save & Start?"}
+        C2 -->|"No"| C9("Search, filter or sort")
+        C9 --> C10("Click the case row")
+        C10 --> C11("Start Case (new tab)")
+    end
+
+    subgraph D2D["2D design · 2D Annotation page"]
+        D1{"Saved 2D design?"} -->|"Yes"| D2("Load the saved design")
+        D1 -->|"No"| D3("Start from a clean arch")
+        D2 --> D4{"Local draft found?"}
+        D3 --> D4
+        D4 -->|"Yes"| D5("Restore or discard it")
+        D4 -->|"No"| D6("Mark present and missing teeth")
+        D5 --> D6
+        D6 --> D7("Lock both jaws (design mode)")
+        D7 --> D8{"Material chosen?"}
+        D8 -->|"No"| D9("Pick Metal or Full Acrylic")
+        D8 -->|"Yes"| D10{"How to start?"}
+        D9 --> D10
+        D10 -->|"Proposal"| D11("Load Proposed Design")
+        D11 --> D12("Send arches to the DLL")
+        D12 --> D13{"DLL answered?"}
+        D13 -->|"Yes"| D14("Proposal placed on the arch")
+        D13 -->|"No"| D15("Apply local Kennedy rules")
+        D15 --> D14
+        D10 -->|"Scratch"| D16("Draw from Scratch")
+        D16 --> D17("Pick material again")
+        D17 --> D18("Place and edit components")
+        D14 --> D18
+        D18 --> D19("Save (Ctrl+S)")
+        D19 --> D20{"Saved to server?"}
+        D20 -->|"No"| D21("Kept as a local draft")
+        D21 --> D19
+        D20 -->|"Yes"| D22{"Approve now?"}
+        D22 -->|"Yes"| D23("Approve in Case Note")
+        D23 --> D24("Pick users to email")
+        D24 --> D25("2D design approved, emails sent")
+        D22 -->|"No"| D26("Save & Return")
+        D25 --> D26
+        D26 --> D27{"Already approved?"}
+        D27 -->|"Yes"| D28("Back to the Case List")
+        D27 -->|"No"| D29("Update the case status")
+        D29 --> D28
+    end
+
+    subgraph D3D["3D design · desktop app and Extra 3D"]
+        T1("Desktop app: jaw preparation") --> T2("6-point arch ridge")
+        T2 --> T3("Teeth segmentation")
+        T3 --> T4("Design polylines")
+        T4 --> T5("3D surface generation")
+        T5 --> T6("Upload files to Extra 3D slots")
+        T6 --> T7("Review in Extra 3D tab or 3D Viewer")
+        T7 --> T8("Check occlusion and undercut heatmaps")
+        T1 -.-> T9("Track progress on the Case Dashboard")
+        T9 --> T10("Check each jaw's progress")
+        T10 --> T11("View 2D and 3D thumbnails")
+        T11 --> T12("Browse 2D & 3D captures")
+    end
+
+    subgraph APPROVE["Approve and deliver"]
+        A1("Capture 3D views (camera)") --> A2("Click Request")
+        A2 --> A3("Pick users and attachments")
+        A3 --> A4("3D design approved, email sent")
+        A4 --> A5("Recipients open the read-only viewer")
+        A5 --> A6("Set In production#59; team alerted")
+        A6 --> A7("Set Out for delivery")
+        A7 --> A8("Set Delivered")
+        A8 --> A9("Set Completed")
+        A9 --> A10(["Case completed"])
+    end
+
+    subgraph SURVEY["Alongside the 2D design · survey angle in the 3D Preview tab"]
+        direction LR
+        V1(["3D Preview tab opens"]) --> V2("Saved angles applied")
+        V2 --> V3{"Angle locked?"}
+        V3 -->|"No"| V4("Click SET SURVEY ANGLE")
+        V3 -->|"Yes"| V5("Unlock it first")
+        V5 --> V4
+        V4 --> V6("Aim the arrow on the jaw")
+        V6 --> V7("Click SET to save it")
+        V7 --> V8("DLL surveys the jaw")
+        V8 --> V9("Undercut heatmap shows")
+        V9 --> V10("Lock the angle (optional)")
+    end
+
+    subgraph STATUS["Case status, in order"]
+        direction LR
+        P1(["N/A"]) ~~~ P2(["Draft"]) ~~~ P3(["2D design pending"]) ~~~ P4(["2D design drafted"])
+        P4 ~~~ P5(["2D design approved"]) ~~~ P6(["3D design pending"]) ~~~ P7(["3D design drafted"])
+        P7 ~~~ P8(["3D design approved"]) ~~~ P9(["In production"]) ~~~ P10(["Out for delivery"])
+        P10 ~~~ P11(["Delivered"]) ~~~ P12(["Completed"])
+    end
+
+    %% Hand-offs between sections
+    S3 -->|"No"| C1
+    C8 -->|"No"| C1
+    C8 -->|"Yes"| D1
+    C11 --> D1
+    D28 --> T1
+    T8 --> A1
+
+    %% Invisible links that only place the survey lane and the status strip
+    D7 ~~~ SURVEY
+    APPROVE ~~~ STATUS
+
+    class S2,S3,S4,S5,S6,C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11 step;
+    class D1,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11,D12,D13,D14,D15,D16,D17,D18,D19,D20,D21,D22,D23,D24,D26,D27,D28,D29 step;
+    class T6,T7,T8,T9,T10,T11,T12,A1,A2,A3,A5,A6,A7,A8,A9,A10,S1 step;
+    class V1,V2,V3,V4,V5,V6,V7,V8,V9,V10 step;
+    class P1,P2,P3,P4,P6,P7,P9,P10,P11,P12 step;
+    class D25,A4,P5,P8 auto;
+    class T1,T2,T3,T4,T5 desktop;

@@ -1,42 +1,124 @@
-%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#eaf6f3', 'primaryBorderColor': '#0d7d6c', 'primaryTextColor': '#16212b', 'lineColor': '#56626d', 'tertiaryColor': '#ffffff', 'fontFamily': 'Segoe UI, Helvetica, Arial, sans-serif', 'fontSize': '17px' }, 'flowchart': { 'curve': 'basis', 'nodeSpacing': 45, 'rankSpacing': 70, 'htmlLabels': true } } }%%
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#f1f3f5', 'primaryBorderColor': '#868e96', 'primaryTextColor': '#16212b', 'lineColor': '#56626d', 'clusterBkg': '#fafbfc', 'clusterBorder': '#ced4da', 'fontFamily': 'Segoe UI, Helvetica, Arial, sans-serif', 'fontSize': '16px' }, 'flowchart': { 'curve': 'basis', 'nodeSpacing': 40, 'rankSpacing': 55, 'htmlLabels': true } } }%%
 %% SmartRPD — Detailed Application Flowchart, section 1 of 4: Authentication
-%% DRAFT — needs re-verification against a real git-archive extraction before this replaces the
-%% published diagram (see chat, 2026-08-21 mermaid review). Not yet re-rendered to .png.
-%% Colour key: teal = screen/page, amber diamond = decision point, red = destructive action, dashed blue = network/API call
-%% Paste into https://mermaid.live to view/edit.
+%% Redrawn on 7 December 2026 from the current code (index.html, login.js, passwordReset.js,
+%% changePassword.js, appSidebar.js, caseManagement.js, adminUsers.js); replaces the August DRAFT.
+%% Colour key: grey = a step, purple = done by an admin, dashed = switched off for now.
+%% Diamonds are decisions; pills start or end a path.
+%% Paste into https://mermaid.live (or any Mermaid renderer) to view.
 
 flowchart TD
-    classDef screen fill:#eaf6f3,stroke:#0d7d6c,stroke-width:1.5px,color:#16212b;
-    classDef decision fill:#fff4e0,stroke:#d69b3f,stroke-width:1.5px,color:#16212b;
-    classDef api fill:#eef2ff,stroke:#6b8fd6,stroke-width:1px,color:#16212b,stroke-dasharray:3 2;
-    classDef queue fill:#f3f0ff,stroke:#8b6fd6,stroke-width:1px,color:#16212b;
+    classDef step fill:#f1f3f5,stroke:#868e96,stroke-width:1px,color:#16212b;
+    classDef admin fill:#e5dbff,stroke:#7950f2,stroke-width:1.5px,color:#16212b;
+    classDef off fill:#ffffff,stroke:#adb5bd,stroke-width:1px,stroke-dasharray:4 3,color:#868e96;
 
-    Start(["Visitor opens the app"]) --> Login["Login page — index.html"]
-    Login --> LoginChoice{"Existing account?"}
-    LoginChoice -->|"Sign in"| LoginSubmit["Enter username + password, Sign In"]
-    LoginChoice -->|"No account"| Signup["Sign Up view: username + email"]
-    LoginChoice -->|"Forgot password"| ForgotStage1["Forgot Password — Stage 1: enter registered email"]
+    subgraph START["Sign-in page · index.html"]
+        E1(["Open SmartRPD"]) --> L1("Sign-in page opens")
+        E2(["Guest on a shared case page"]) --> E3("Click Sign in on the guest prompt")
+        E3 --> E4("Page remembered for after sign-in")
+        E4 --> L1
+        L1 --> L2("Remembered username filled in (if any)")
+        L2 --> L3{"What do you need?"}
+    end
 
-    Signup -->|"POST /user/register/request"| PendingApproval[["Request queued — awaiting admin approval (Admin > Users)"]]
-    PendingApproval -.->|"Admin approves"| EmailedPassword["User emailed a link to set their password"]
-    EmailedPassword --> LoginChoice
+    subgraph SIGNIN["Sign in"]
+        L4("Enter username and password") --> L5("Tick Remember me (optional)")
+        L5 --> L6("Click Sign In")
+        L6 --> L7{"Both fields filled?"}
+        L7 -->|"No"| L8("Show 'cannot be empty'")
+        L8 --> L4
+        L7 -->|"Yes"| L9("Check the account (POST /user/login)")
+        L9 --> L10{"Login accepted?"}
+        L10 -->|"No"| L11("Show 'Login failed'")
+        L11 --> L4
+        L10 -->|"Yes"| L12("Save the session in the browser")
+        L12 --> L13("Remember or forget the username")
+        L13 --> L14("One-time code by email (switched off for now)")
+        L14 --> L15{"Sent here from another page?"}
+        L15 -->|"Yes"| L16(["Return to that page"])
+        L15 -->|"No"| L17{"Admin account?"}
+        L17 -->|"Yes"| L18(["Open the Admin Case List"])
+        L17 -->|"No"| L19(["Open the Case List"])
+    end
 
-    ForgotStage1 -->|"POST /user/reqpwreset"| ForgotStage2["Stage 2: enter emailed key + new password"]
-    ForgotStage2 -->|"POST /user/resetpw"| LoginChoice
+    subgraph SIGNUP["Sign up · admin approval"]
+        U1("Click Sign up") --> U2("Enter username and email")
+        U2 --> U3("Click Request Account")
+        U3 --> U4{"Both fields filled?"}
+        U4 -->|"No"| U5("Show 'Please fill in all fields'")
+        U5 --> U2
+        U4 -->|"Yes"| U6("Send the request (POST /user/register/request)")
+        U6 --> U7{"Request sent?"}
+        U7 -->|"No"| U8("Show the error")
+        U8 --> U2
+        U7 -->|"Yes"| U9("Every admin gets an email")
+        U9 --> U10("Back to sign in, 'Request sent!' shown")
+        U9 --> U11("Admin opens User Management from the Admin Case List")
+        U11 --> U12{"Request listed as Pending?"}
+        U12 -->|"Yes"| U13("Admin clicks Approve (account activated)")
+        U12 -->|"No"| U14("Admin registers the user (Register User)")
+        U13 --> U15("User gets an email to set a password")
+        U14 --> U15
+        U15 --> U16(["Sign in with the new account"])
+    end
 
-    LoginSubmit --> LoginCheck{"Credentials valid?"}
-    LoginCheck -->|"No"| LoginError["Show inline error"]
-    LoginError --> LoginChoice
-    LoginCheck -->|"Yes"| OTPNote["OTP screen exists in the DOM but is currently bypassed — TEMP flag in login.js falls straight through"]
-    OTPNote --> RoleRoute{"loggedInUser.isAdmin === 1 ?"}
-    RoleRoute -->|"No — regular user"| CaseList["→ Case List (see section 2)"]
-    RoleRoute -->|"Yes — admin"| AdminCaseList["→ Admin Case List (see section 4)"]
+    subgraph FORGOT["Forgot password"]
+        F1("Click Forgot password?") --> F2("Enter registered email")
+        F2 --> F3("Click Send reset key")
+        F3 --> F4{"Email filled?"}
+        F4 -->|"No"| F5("Show 'Please enter your registered email'")
+        F5 --> F2
+        F4 -->|"Yes"| F6("Request a key (POST /user/reqpwreset)")
+        F6 --> F7{"Key sent?"}
+        F7 -->|"No"| F8("Show 'No account found' or 'try again later'")
+        F8 --> F2
+        F7 -->|"Yes"| F9("Enter the emailed key, new password, confirm")
+        F9 -.->|"Didn't get a key? Resend"| F6
+        F9 --> F10("Click Reset password")
+        F10 --> F11{"Key and new password OK?"}
+        F11 -->|"No"| F12("Show what to fix")
+        F12 --> F9
+        F11 -->|"Yes"| F13("Set the password (POST /user/resetpw)")
+        F13 --> F14{"Key accepted?"}
+        F14 -->|"No: expired or wrong"| F12
+        F14 -->|"Yes"| F15("Back to sign in, 'password has been reset' shown")
+        F15 --> F16(["Sign in with the new password"])
+    end
 
-    CaseList -.->|"sidebar: Change Password (signed-in)"| ChangePwd["Change Password modal — reuses the same emailed-key reset flow as Forgot Password, not the current password"]
-    AdminCaseList -.->|"sidebar: Change Password (signed-in)"| ChangePwd
-    ChangePwd -->|"POST /user/reqpwreset then /user/resetpw"| ChangePwdDone["Password updated"]
+    subgraph SIGNEDIN["Signed in · side menu"]
+        G1{"Side menu choice?"}
+        G1 -->|"Change Password"| G2{"Email on file?"}
+        G2 -->|"No"| G3(["Ask an admin to change it"])
+        G2 -->|"Yes"| G4("Click Email me a key (POST /user/reqpwreset)")
+        G4 --> G5{"Key sent?"}
+        G5 -->|"No"| G6("Show the error")
+        G6 --> G4
+        G5 -->|"Yes"| G7("Enter the emailed key, new password, confirm")
+        G7 --> G8("Click Change password")
+        G8 --> G9{"Key and new password OK?"}
+        G9 -->|"No"| G10("Show what to fix")
+        G10 --> G7
+        G9 -->|"Yes"| G11("Set the password (POST /user/resetpw)")
+        G11 --> G12{"Key accepted?"}
+        G12 -->|"No: expired or wrong"| G10
+        G12 -->|"Yes"| G13(["Password changed, still signed in"])
+        G1 -->|"Logout"| H1("Confirm 'Log out?'")
+        H1 --> H2{"Confirmed?"}
+        H2 -->|"No"| H3(["Stay signed in"])
+        H2 -->|"Yes"| H4("Clear the saved session")
+        H4 --> H5(["Back to the sign-in page"])
+    end
 
-    class Login,CaseList,AdminCaseList screen;
-    class LoginChoice,LoginCheck,RoleRoute decision;
-    class Signup,ForgotStage1 api;
-    class PendingApproval queue;
+    %% Links between the sections
+    L3 -->|"Sign in"| L4
+    L3 -->|"Sign up"| U1
+    L3 -->|"Forgot password"| F1
+    L16 --> G1
+    L18 --> G1
+    L19 --> G1
+
+    class L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L15,L16,L17,L18,L19,E1,E2,E3,E4 step;
+    class U1,U2,U3,U4,U5,U6,U7,U8,U9,U10,U15,U16 step;
+    class F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,F12,F13,F14,F15,F16 step;
+    class G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,G11,G12,G13,H1,H2,H3,H4,H5 step;
+    class U11,U12,U13,U14 admin;
+    class L14 off;
