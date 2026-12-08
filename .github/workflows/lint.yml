@@ -10,10 +10,10 @@ on:
     branches-ignore: [nyunt/dev-W7.1, dev-deploy-documentation]
   pull_request:
   workflow_dispatch:
-
+  workflow_call:
 # One run per ref: a rapid re-push supersedes the run it interrupted.
 concurrency:
-  group: lint-${{ github.ref }}
+  group: lint-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
