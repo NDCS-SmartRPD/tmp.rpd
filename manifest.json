@@ -5,6 +5,6 @@
   "releaseId": "1b4cb0e5d4efbabf9e52ae4ee4ffd3b1d20ab23b-47",
   "digest": "sha256:0de4a04551cb9047f944b833fdcc528ac268cd1d18ebd7e024097565343a21ed",
   "createdAt": "2026-09-01T05:59:56Z",
-  "siteUrl": "https://faid123.github.io/.tmp-test-web/",
+  "siteUrl": "https://ndcs-smartrpd.github.io/tmp.rpd/",
   "ci": "github-actions"
 }

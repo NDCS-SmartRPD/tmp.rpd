@@ -57,13 +57,14 @@ single combined `Application_Workflow.docx`.
 | `Application_Workflow - Summary.docx` | Condensed workflow — the top-level user journey only, one diagram. |
 | `Application_Workflow - Detailed.docx` | Full section-by-section workflow, all four section diagrams embedded. |
 | `flowchart-summary.mmd.txt` / `.png` | Condensed flowchart — the top-level user journey only. |
-| `flowchart-01-authentication.mmd.txt` / `.png` | Section 1 — login, sign-up, forgot-password, role routing. |
+| `flowchart-01-authentication.mmd.txt` / `.png` | Section 1 — sign in and role routing, sign-up with admin approval, forgot password, and the signed-in Change Password and Logout. Redrawn from the code on 2026-12-07 as short steps (grey = step, purple = done by an admin). |
 | `flowchart-02-case-list-and-lifecycle.mmd.txt` / `.png` | Section 2 — case list, Create Case, the Case Detail dropdown, the Dashboard overlay. |
 | `flowchart-03-2d-annotation.mmd.txt` / `.png` | Section 3 — the RPD design workspace and its adjacent tools. |
 | `flowchart-04-viewer-and-admin.mmd.txt` / `.png` | Section 4 — standalone 3D viewer + the admin console. |
 | `flowchart-detailed.mmd.txt` / `.png` | All four sections combined on one canvas — a *reference*, not something to actually read at normal zoom; use the split files above for that. Currently ~14900×3400px (re-rendered 2026-08-21; the exact pixel size shifts a little each time it's regenerated, since it's auto-laid-out from the diagram content, not fixed). |
 
-Every `.mmd.txt` in this folder currently carries a `DRAFT` header comment: they were corrected
+Every `.mmd.txt` in this folder except `flowchart-01-authentication.mmd.txt` (redrawn from the code
+on 2026-12-07, so no longer a draft) currently carries a `DRAFT` header comment: they were corrected
 against a diff of current `src/` on 2026-08-21 (see "How it was built"), not re-verified from a
 fresh full extraction the way the originals were. Treat them as a strong starting point, not a
 final pass, until that header is removed.
