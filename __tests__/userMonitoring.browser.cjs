@@ -1,10 +1,15 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 
+const FIXED_NOW = new Date('2026-12-01T00:00:00Z');
+
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  let page;
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    // The test data and date filters are in Singapore time; CI runs in UTC.
+    page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, timezoneId: 'Asia/Singapore' });
+    await page.clock.setFixedTime(FIXED_NOW);
     await page.route('http://smartrpd.test/**', async route => {
       const fs = require('node:fs/promises');
       const path = require('node:path');
@@ -137,5 +142,9 @@ const assert = require('node:assert/strict');
     await page.screenshot({ path: 'tools/user-monitoring-results.png', fullPage: true, animations: 'disabled' });
     assert.deepEqual(errors, []);
     console.log('PASS: timestamp type/range, login-state filter, selected-user fetch, timeline, mobile layout and unavailable API fallback; no page errors');
+  } catch (error) {
+    // On failure, save a picture of the page (CI keeps tools/*.png).
+    if (page) await page.screenshot({ path: 'tools/failure.png', fullPage: true }).catch(() => {});
+    throw error;
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,108 @@
+name: Test
+
+# Unit tests, the viewer build and the browser test. Runs on every branch push
+# and pull request, every night, and before every release (deploy.yml calls it).
+on:
+  push:
+    # deploy.yml runs these tests for every push to the live branch.
+    branches-ignore: [nyunt/dev-W7.1]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+  schedule:
+    # 02:00 Singapore time. Catches tests that break because the date moved on.
+    - cron: "0 18 * * *"
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # localDateFormatting.test.mjs only works east of UTC; runners use UTC.
+      TZ: Asia/Singapore
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Jest
+        run: npm run test:ci -- --reporters=default --reporters=github-actions
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # deploy.yml publishes this exact file.
+      - name: Keep the bundle for the release
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewer-bundle
+          path: dist/bundle.js
+          retention-days: 7
+          if-no-files-found: error
+
+  e2e:
+    name: Browser test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Chrome is preinstalled on GitHub's Ubuntu runners.
+      - run: npm run test:e2e
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-screenshots
+          path: tools/*.png
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # Fails unless all three jobs above passed. This is the one check to require
+  # if you turn on branch protection later.
+  passed:
+    name: Tests passed
+    if: always()
+    needs: [unit, build, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every test job to succeed
+        env:
+          UNIT: ${{ needs.unit.result }}
+          BUILD: ${{ needs.build.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "Unit tests: $UNIT / Build: $BUILD / Browser test: $E2E"
+          [ "$UNIT" = success ] && [ "$BUILD" = success ] && [ "$E2E" = success ]
