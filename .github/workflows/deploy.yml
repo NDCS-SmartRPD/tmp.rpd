@@ -34,7 +34,7 @@ jobs:
       contents: write # push to nyunt/dev-W7.1
       pages: write # ask GitHub Pages to rebuild
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
