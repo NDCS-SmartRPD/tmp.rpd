@@ -1,12 +1,10 @@
 name: Deploy Test Site
 
-# Every push to nyunt/dev-W7.1 runs Lint and Test, and publishes the site to
-# GitHub Pages only if both pass. If anything fails, the site stays on the last
-# good release. "Run workflow" on another branch runs the checks but never
-# publishes.
+# Release by pushing to the "deploy" branch. Lint and Test run first. If both
+# pass, nyunt/dev-W7.1 moves to the same commit and GitHub Pages publishes it.
 on:
   push:
-    branches: [nyunt/dev-W7.1]
+    branches: [deploy]
   workflow_dispatch:
 
 # One release at a time, in push order. A running release is never cancelled.
@@ -17,9 +15,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  SITE_URL: https://ndcs-smartrpd.github.io/tmp.rpd/
-
 jobs:
   lint:
     name: Lint
@@ -29,60 +24,37 @@ jobs:
     name: Test
     uses: ./.github/workflows/test.yml
 
-  publish:
-    name: Publish
+  forward:
+    name: Forward to nyunt/dev-W7.1
     needs: [lint, test]
-    if: github.ref == 'refs/heads/nyunt/dev-W7.1'
+    if: github.ref == 'refs/heads/deploy'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
-      contents: read
-      pages: write # create the Pages deployment
-      id-token: write # proves the deployment came from this workflow
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      contents: write # push to nyunt/dev-W7.1
+      pages: write # ask GitHub Pages to rebuild
     steps:
       - uses: actions/checkout@v4
-
-      # The bundle the Test workflow built earlier in this run.
-      - name: Fetch the tested viewer bundle
-        uses: actions/download-artifact@v4
         with:
-          name: viewer-bundle
-          path: ${{ runner.temp }}/bundle
+          fetch-depth: 0
 
-      - name: Assemble the site
+      - name: Move nyunt/dev-W7.1 to the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          SITE_DIR="$RUNNER_TEMP/site"
-          cp "$RUNNER_TEMP/bundle/bundle.js" dist/bundle.js
-          mkdir -p "$SITE_DIR"
-          git archive "$GITHUB_SHA" | tar -x -C "$SITE_DIR"
-          mkdir -p "$SITE_DIR/dist"
-          cp dist/bundle.js "$SITE_DIR/dist/bundle.js"
-          test -f "$SITE_DIR/index.html" || { echo "::error::the site has no index.html"; exit 1; }
-          CREATED=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          # -z and -0 keep file names with spaces intact.
-          DIGEST=$({ git ls-files -z; printf 'dist/bundle.js\0'; } | LC_ALL=C sort -zu | xargs -0 sha256sum | sha256sum | cut -d" " -f1)
-          cat > "$SITE_DIR/manifest.json" <<EOF
-          {
-            "app": "smartrpd",
-            "revision": "${GITHUB_SHA}",
-            "buildId": "${GITHUB_RUN_NUMBER}",
-            "releaseId": "${GITHUB_SHA}-${GITHUB_RUN_NUMBER}",
-            "digest": "sha256:${DIGEST}",
-            "createdAt": "${CREATED}",
-            "siteUrl": "${SITE_URL}",
-            "ci": "github-actions"
-          }
-          EOF
-          cat "$SITE_DIR/manifest.json"
+          # Forward only: stop if someone pushed to nyunt/dev-W7.1 directly.
+          if ! git merge-base --is-ancestor origin/nyunt/dev-W7.1 "$GITHUB_SHA"; then
+            echo "::error::nyunt/dev-W7.1 has commits that deploy doesn't. Merge origin/nyunt/dev-W7.1 into deploy, then push deploy again."
+            exit 1
+          fi
 
-      - name: Upload the site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ${{ runner.temp }}/site
+          # GitHub doesn't let CI push changes to workflow files.
+          if ! git push origin "$GITHUB_SHA:refs/heads/nyunt/dev-W7.1"; then
+            echo "::error::GitHub refused the push. If the log mentions workflow files, push it yourself (tests already passed): git fetch origin && git push origin ${GITHUB_SHA}:nyunt/dev-W7.1"
+            exit 1
+          fi
 
-      - name: Publish to GitHub Pages
-        id: deploy
-        uses: actions/deploy-pages@v4
+          # Ask GitHub Pages to publish (the old deploy.yml did this too).
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" > /dev/null ||
+            echo "::warning::Couldn't ask GitHub Pages to rebuild. A build may already be queued."
+          echo "Forwarded \`${GITHUB_SHA::7}\` to nyunt/dev-W7.1." >> "$GITHUB_STEP_SUMMARY"

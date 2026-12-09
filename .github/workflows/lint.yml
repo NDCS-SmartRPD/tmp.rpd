@@ -7,7 +7,7 @@ on:
   push:
     # nyunt/dev-W7.1 and dev-deploy-documentation are written by the deploy
     # workflow, not by hand — linting CI's own output is noise.
-    branches-ignore: [nyunt/dev-W7.1, dev-deploy-documentation]
+    branches-ignore: [nyunt/dev-W7.1, deploy, dev-deploy-documentation]
   pull_request:
   workflow_dispatch:
   workflow_call:

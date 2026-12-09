@@ -5,7 +5,7 @@ name: Test
 on:
   push:
     # deploy.yml runs these tests for every push to the live branch.
-    branches-ignore: [nyunt/dev-W7.1]
+    branches-ignore: [nyunt/dev-W7.1,deploy]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -60,7 +60,12 @@ jobs:
       - run: npm ci
       - run: npm run build
       # deploy.yml publishes this exact file.
-      - name: Keep the bundle for the release
+      - name: Check dist/bundle.js is up to date
+        run: |
+          if ! git diff --quiet -- dist/bundle.js; then
+            echo "::error file=dist/bundle.js::dist/bundle.js is out of date. Run npm run build and commit dist/bundle.js."
+            exit 1
+          fi
         uses: actions/upload-artifact@v4
         with:
           name: viewer-bundle
