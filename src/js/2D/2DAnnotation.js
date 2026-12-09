@@ -1865,9 +1865,8 @@ function init() {
     if (detail) reportCaseActivity(state.caseIntID, "Case opened", "reported", null, "2D Annotation");
   }); // shared /case/get — also reused by preview3D
   const loggedInUser = getLoggedInUser();
-  // Guests still need the design or the arch renders empty, so fall back to VIEWER_UUID.
-  // Save stays gated on loggedInUser.uuid, keeping them read-only.
-  const designUuid = loggedInUser?.uuid || VIEWER_UUID;
+  // Ordinary 2D links require an account; never borrow the fixed viewer identity.
+  const designUuid = loggedInUser?.uuid;
   const jawStructRecordsPromise =
     state.caseIntID && designUuid
       ? apiFetchJawStruct(state.caseIntID, designUuid).catch((err) => {

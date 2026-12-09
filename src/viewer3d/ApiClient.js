@@ -14,7 +14,7 @@ export class ApiClient {
     const shareToken = readShareToken();
     if (shareToken) return { Authorization: `Bearer ${shareToken}` };
     if (getLoggedInUser()?.uuid) return {};
-    return { Authorization: 'Legacy 1' };
+    return {};
   }
 
   async post(endpoint, data, test,what) {

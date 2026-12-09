@@ -34,9 +34,10 @@ let currentUUID = null;
 // the case list. Same-origin only (no open redirect), and consumed one-shot.
 function postLoginTarget() {
   try {
-    const stored = localStorage.getItem("postLoginRedirect");
+    const stored = sessionStorage.getItem("postLoginRedirect") || localStorage.getItem("postLoginRedirect");
     if (stored) {
       localStorage.removeItem("postLoginRedirect");
+      sessionStorage.removeItem("postLoginRedirect");
       const url = new URL(stored, window.location.href);
       if (url.origin === window.location.origin) return url.href;
     }

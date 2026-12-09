@@ -68,7 +68,7 @@ if (LOG_VIEWER_REVISION_TO_CONSOLE) {
 let all_mesh_mat = {};
 window.finished = false;
 const viewerContainer = document.getElementById("container3D");
-const isReadOnlyViewer = !getLoggedInUser()?.uuid;
+const isReadOnlyViewer = window.__caseAccess?.principalType === 'share' || !getLoggedInUser()?.uuid;
 
 // Get the current URL
 const url = new URL(window.location.href);

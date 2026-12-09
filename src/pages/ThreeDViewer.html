@@ -194,15 +194,11 @@
 
     <script>
       const basePath = new URL("../../", window.location.href).pathname.replace(/\/$/, "");
-      const bundlePath = `${basePath}/dist/bundle.js`;
 
       document.write(`
         <link rel="stylesheet" href="${basePath}/css/style.css" />
         <link rel="stylesheet" href="${basePath}/css/app-shell.css" />
-        <script type="module" src="${bundlePath}"></` + `script>
-        <script type="module" src="${basePath}/src/js/pages/viewerShell.js"></` + `script>
-        <script type="module" src="${basePath}/src/js/pages/versionHistory.js"></` + `script>
-        <script type="module" src="${basePath}/src/js/pages/caseActivity.js"></` + `script>
+        <script type="module" src="${basePath}/src/js/pages/casePageBootstrap.js"></` + `script>
       `);
     </script>
   </body>

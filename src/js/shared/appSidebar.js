@@ -2,6 +2,7 @@
 // the items common to all of them. Page-specific items are wired by the page.
 
 import { toast, confirmModal } from "./toast.js";
+import { logoutSession } from './session.js';
 
 // Labelled in their own script. Pages ship only #sidebarLanguageBtn — the
 // dropdown is built from this list, so adding one here adds it everywhere.
@@ -121,7 +122,7 @@ export function setupAppSidebar({ triggerId = "footerMenuBtn", indexHref = "../.
       variant: "info",
     });
     if (!ok) return;
-    localStorage.removeItem("loggedInUser");
+    await logoutSession();
     window.location.href = indexHref;
   });
 

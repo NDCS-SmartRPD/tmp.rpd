@@ -268,7 +268,7 @@ async function initStandalonePage() {
 }
 
 // ---------- Bind (auto-detect mode) ----------
-document.addEventListener("DOMContentLoaded", () => {
+function initVersionHistory() {
   const modal = document.getElementById("versionHistoryModal");
   if (modal) {
     initWidget(modal); // widget pages carry the modal
@@ -278,4 +278,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (document.getElementById("versionList")) {
     initStandalonePage();
   }
-});
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initVersionHistory);
+else initVersionHistory();

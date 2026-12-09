@@ -271,7 +271,7 @@ function wireSidebarReturn() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function initViewerShell() {
   mountViewerPopupsIntoScene();
   populateUserMeta();
   populateCaseName();
@@ -284,4 +284,6 @@ document.addEventListener("DOMContentLoaded", () => {
     triggerId: "footerMenuBtn",
     indexHref: "../../index.html",
   });
-});
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initViewerShell);
+else initViewerShell();

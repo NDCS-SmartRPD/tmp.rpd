@@ -1,4 +1,6 @@
 import { lol } from "../shared/crypt.js";
+import { logoutSession } from '../shared/session.js';
+import { refreshCaseShareControls } from '../shared/caseShareControls.js';
 import { getAppBasePath } from "../shared/pageContext.js";
 import { buildThreeDViewerUrl, createSharedThreeDViewerUrl } from "../shared/caseLinks.js";
 import { toast, confirmModal, openThemedCalendar, attachThemedCalendar, calIsoFromDate } from "../shared/toast.js";
@@ -1626,6 +1628,7 @@ function showThreeDViewerQr(url) {
 // 显示基本信息
 function displayCaseDetails(data) {
   const caseIntId = data.id ?? data.case_int_id;
+  void refreshCaseShareControls(caseIntId);
 
   const displayName = data.case_id
     ? caseIntId != null
@@ -2877,7 +2880,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // so the next account doesn't briefly see this one's list on instant paint.
     const cacheKey = caseListCacheKey();
     if (cacheKey) { try { localStorage.removeItem(cacheKey); } catch { /* ignore */ } }
-    localStorage.removeItem("loggedInUser");
+    await logoutSession();
     // admin_case_list.html is one directory deeper (src/pages/admin/) than the
     // normal case_list.html (src/pages/); index.html sits at the web root.
     window.location.href = /\/admin\//.test(window.location.pathname)
@@ -3247,7 +3250,7 @@ if (filterSel) filterSel.addEventListener("change", () => applyClientFilters());
       try {
         const url3d = await createSharedThreeDViewerUrl(caseId);
         await navigator.clipboard.writeText(url3d);
-        toast.success("3D viewer link copied.");
+        toast.success("Read-only 3D link copied. Valid for seven days; only your previous link was replaced.");
       } catch (err) {
         console.warn("Failed to copy 3D viewer link", err);
         toast.error("Couldn't copy the link.");

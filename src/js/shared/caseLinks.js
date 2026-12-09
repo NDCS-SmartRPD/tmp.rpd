@@ -3,7 +3,33 @@
 
 import { lol } from "./crypt.js";
 import { getAppBasePath } from "./pageContext.js";
-import { apiPost } from "./api.js";
+import { apiPost, API_BASE, getLoggedInUser } from "./api.js";
+
+const CREATED_LINKS_KEY = 'smartrpd:createdGuestLinks';
+function createdLinkKey(caseId) {
+  const uuid = getLoggedInUser()?.uuid;
+  return uuid ? `${API_BASE}:${getAppBasePath()}:${uuid}:${Number(caseId)}` : null;
+}
+function savedLinks() {
+  try { return JSON.parse(sessionStorage.getItem(CREATED_LINKS_KEY) || '{}') || {}; }
+  catch { return {}; }
+}
+function saveLinks(links) {
+  try { sessionStorage.setItem(CREATED_LINKS_KEY, JSON.stringify(links)); } catch { /* storage may be unavailable */ }
+}
+export function getCreatedShareLink(caseId) {
+  const saved = savedLinks()[createdLinkKey(caseId)];
+  if (!saved || typeof saved.token !== 'string' || !(Date.parse(saved.expiresAt) > Date.now())) return null;
+  return { ...saved, url: `${buildThreeDViewerUrl(caseId, { forShare: true })}#share=${encodeURIComponent(saved.token)}` };
+}
+export function forgetCreatedShareLink(caseId) {
+  const links = savedLinks();
+  delete links[createdLinkKey(caseId)];
+  saveLinks(links);
+}
+export function clearCreatedShareLinks() {
+  try { sessionStorage.removeItem(CREATED_LINKS_KEY); } catch { /* storage may be unavailable */ }
+}
 
 // Substituted for localhost on shared links only: a phone scanning a QR code
 // can't reach a dev machine's localhost.
@@ -25,7 +51,9 @@ export function buildThreeDViewerUrl(caseId, { forShare = false } = {}) {
 
 export async function createSharedThreeDViewerUrl(caseId) {
   if (!caseId) return "";
+  const key = createdLinkKey(caseId);
   const share = await apiPost("/case/share/replace", { caseIntID: Number(caseId) });
+  if (key && key === createdLinkKey(caseId)) saveLinks({ ...savedLinks(), [key]: { token: share.token, expiresAt: share.expiresAt } });
   const base = buildThreeDViewerUrl(caseId, { forShare: true });
   return `${base}#share=${encodeURIComponent(share.token)}`;
 }

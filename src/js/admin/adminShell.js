@@ -3,6 +3,7 @@
 
 import { getLoggedInUser } from "../shared/api.js";
 import { confirmModal } from "../shared/toast.js";
+import { logoutSession } from '../shared/session.js';
 import { setupAppSidebar } from "../shared/appSidebar.js";
 
 // Admin pages live in src/pages/admin/, so the app root is three levels up.
@@ -47,7 +48,7 @@ function wireUserChip(username) {
       variant: "info",
     });
     if (!ok) return;
-    try { localStorage.removeItem("loggedInUser"); } catch { /* ignore */ }
+    await logoutSession();
     window.location.href = INDEX_HREF;
   });
 }

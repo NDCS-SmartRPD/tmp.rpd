@@ -94,6 +94,10 @@ export async function fileToBase64(file) {
 // that a silent multi-second wait reads as a hang. `onProgress` gets a 0..1 fraction.
 export function uploadWithProgress(path, payload, onProgress, options = {}) {
   return new Promise((resolve, reject) => {
+    if (globalThis.window?.__caseAccess?.state === 'blocked' || globalThis.window?.__caseAccess?.principalType === 'share') {
+      reject(new Error('Case uploads are not allowed in this session'));
+      return;
+    }
     const xhr = new XMLHttpRequest();
     const signal = options?.signal;
     const abortError = () =>
@@ -108,8 +112,12 @@ export function uploadWithProgress(path, payload, onProgress, options = {}) {
 
     const onAbort = () => xhr.abort();
     signal?.addEventListener?.("abort", onAbort, { once: true });
+    globalThis.window?.addEventListener('smartrpd:case-access-lost', onAbort, { once: true });
 
-    const cleanup = () => signal?.removeEventListener?.("abort", onAbort);
+    const cleanup = () => {
+      signal?.removeEventListener?.("abort", onAbort);
+      globalThis.window?.removeEventListener('smartrpd:case-access-lost', onAbort);
+    };
     xhr.open("POST", apiUrl(path));
     xhr.setRequestHeader("Content-Type", "application/json");
     xhr.upload.onprogress = (e) => {

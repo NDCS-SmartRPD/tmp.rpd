@@ -2,7 +2,6 @@
 // full-pane image view. The tab strip that shows it lives in previewTabs.js.
 
 import { state } from "./2DAnnotation.js";
-import { VIEWER_UUID } from "../shared/config.js";
 import { getLoggedInUser } from "../shared/api.js";
 import {
   fetchReferenceImageRows,
@@ -41,9 +40,9 @@ export function loadReferenceImages({ force = false } = {}) {
   }
   renderMessage("Loading reference images…");
 
-  // Guests (shared link, no login) read under the viewer identity, same as the
-  // rest of the page.
-  const uuid = getLoggedInUser()?.uuid || VIEWER_UUID;
+  // The 2D page always uses its authorized account identity.
+  const uuid = getLoggedInUser()?.uuid;
+  if (!uuid) return Promise.resolve();
   loadPromise = fetchReferenceImageRows(state.caseIntID, uuid)
     .then((rows) => {
       images = rows
