@@ -502,6 +502,8 @@ export function getBarPlacementSurfaceForTooth(toothId, jaw, teethById, onlySide
   if (bestIndex === null) return null;
 
   const meshDirection = bestIndex > toothIndex ? 1 : -1;
+  // The label is the opposite of the saddle's side: a mesh on the distal side gives "mesial".
+  // The jaw-struct codec relies on this (desktop rb_distal = 1 <-> bar_*_mesial).
   const side = meshDirection === mesialDirection ? "distal" : "mesial";
   const tier = bestDistance === 1 ? "d1" : "d2";
 

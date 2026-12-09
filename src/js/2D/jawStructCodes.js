@@ -27,7 +27,8 @@ export const RETAINER_TYPE = new Map([
 ]);
 
 // Retainer_Bar_Category { rb_I=0, rb_S=1, rb_U=2, rb_Y=3, rb_T=4, rb_R=5 } is bar SHAPE.
-// "Retainer Bar Type" (rb_mesial=0/rb_distal=1) is LOCATION and stays unmapped.
+// "Retainer Bar Type" (rb_mesial=0/rb_distal=1) is LOCATION: the side of the tooth the bar's
+// saddle is on. It has no map here; jawStructCodec converts it to and from the bar surface.
 export const RETAINER_BAR_CATEGORY = new Map([
   [0, "bar-i"], // confirmed: lower 45 (distal I-bar)
   [1, "bar-s"], // inferred

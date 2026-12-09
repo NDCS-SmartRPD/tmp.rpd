@@ -324,6 +324,10 @@ export function resolveJawStructDesign(parsed) {
         if (barId) entry.bars.push(barId);
         else reportUnmapped(RETAINER_BAR_CATEGORY_FIELD, barCode);
         if (barKey === "bar-l_D") entry.barTip = "distal";
+        // Retainer Bar Type is the desktop's rb_mesial=0 / rb_distal=1: the side of the tooth
+        // the bar's saddle is on. barSide is not that side but the suffix of the web's bar
+        // surface name, and a bar_*_mesial surface sits against a DISTAL saddle
+        // (getBarPlacementSurfaceForTooth). So 1 -> "mesial" and 0 -> "distal" is correct.
         if (RETAINER_BAR_TYPE_FIELD in f) entry.barSide = Number(f[RETAINER_BAR_TYPE_FIELD]) === 1 ? "mesial" : "distal";
       } else {
         const id = RETAINER_TYPE.get(retCode);
@@ -585,6 +589,8 @@ function encodeToothLines(arrayIdx, fdi, rec, hasMesh) {
   //   const barPl = placements.find((p) => p.componentId === barId);
   //   barType = barPl && String(barPl.surface || "").includes("distal") ? 1 : 0;
   // }
+  // Inverse of the read in resolveJawStructDesign: a bar_*_mesial surface sits against a
+  // distal saddle, which the desktop stores as rb_distal = 1 (rb_mesial = 0).
   const barPl = barId ? placements.find((p) => p.componentId === barId) : null;
   if (barPl) barType = String(barPl.surface || "").endsWith("mesial") ? 1 : 0;
 
