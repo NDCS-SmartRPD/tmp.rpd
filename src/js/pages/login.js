@@ -40,7 +40,7 @@ function postLoginTarget() {
       const url = new URL(stored, window.location.href);
       if (url.origin === window.location.origin) return url.href;
     }
-  } catch (e) {
+  } catch {
     /* ignore malformed/absent value */
   }
   // Routed by role so admins skip the redirect flash through case_list.html.
@@ -48,7 +48,7 @@ function postLoginTarget() {
   let isAdmin = false;
   try {
     isAdmin = Number(JSON.parse(localStorage.getItem("loggedInUser") || "null")?.isAdmin) === 1;
-  } catch (e) {
+  } catch {
     /* ignore */
   }
   return isAdmin
@@ -145,7 +145,7 @@ async function sendOTP() {
         } else {
           localStorage.removeItem(REMEMBER_KEY);
         }
-      } catch (e) {
+      } catch {
         /* storage may be unavailable (private mode); ignore */
       }
 
@@ -199,7 +199,7 @@ async function verifyAndLogin() {
     if (stored) {
       try {
         currentUUID = JSON.parse(stored).uuid;
-      } catch (e) {
+      } catch {
         /* ignore */
       }
     }
@@ -493,7 +493,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // Move focus to the password since the username is already filled.
       document.getElementById("password")?.focus();
     }
-  } catch (e) {
+  } catch {
     /* storage may be unavailable; ignore */
   }
 

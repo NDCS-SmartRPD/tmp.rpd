@@ -470,14 +470,14 @@ function renderCaptures(rows) {
 // Instruction slides are `2D_*`, viewcaptures `3D_*` or unprefixed. Both share
 // the one view_capture table, so the prefix is what separates them.
 function isInstructionFilename(name) {
-  return /^\s*2d[_\-\.\s]/i.test(String(name || ""));
+  return /^\s*2d[_\-.\s]/i.test(String(name || ""));
 }
 
 // Turn a stored filename into a short human label + kind tag. Strips the
 // `2D_`/`3D_` prefix and image extension; falls back to a generic label.
 function labelForCapture(name, kind, index) {
   const clean = String(name || "")
-    .replace(/^\s*[23]d[_\-\.\s]+/i, "")
+    .replace(/^\s*[23]d[_\-.\s]+/i, "")
     .replace(/\.(png|jpe?g|gif|bmp)$/i, "")
     .trim();
   if (clean) return clean;

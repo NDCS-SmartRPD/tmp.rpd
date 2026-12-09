@@ -236,7 +236,7 @@ export function extractFilenamesFromBinaryFormatter(outerBase64) {
   const decoded = safeAtob(outerBase64);
   if (!decoded) return [];
   const out = [];
-  const RE = /[A-Za-z0-9_\-\. ]{1,80}\.(?:png|jpe?g|gif|bmp)/gi;
+  const RE = /[A-Za-z0-9_\-. ]{1,80}\.(?:png|jpe?g|gif|bmp)/gi;
   let m;
   while ((m = RE.exec(decoded)) !== null) out.push(m[0]);
   return out;

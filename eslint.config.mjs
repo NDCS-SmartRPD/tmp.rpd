@@ -31,7 +31,7 @@ export default [
     rules: {
       // The codebase deliberately keeps empty catches ("offline is fine here").
       "no-empty": ["error", { allowEmptyCatch: true }],
-      "no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true }],
       // Signals, not crashes: dead stores are mostly defensive `= null` inits,
       // and the escapes are semantics-neutral by the rule's own definition.
       "no-useless-assignment": "warn",

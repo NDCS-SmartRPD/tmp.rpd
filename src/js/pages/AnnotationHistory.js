@@ -46,14 +46,14 @@ async function loadHistory() {
   // Read with the logged-in uuid when present, else the shared viewer account
   // so a guest (no login) still loads the case's annotations standalone.
   let uuid = VIEWER_UUID;
-  try { uuid = getLoggedInUser()?.uuid || VIEWER_UUID; } catch (_) {}
+  try { uuid = getLoggedInUser()?.uuid || VIEWER_UUID; } catch {}
 
   const payload = [
     { machine_id: MACHINE_ID, uuid, caseIntID },
     { case_id }
   ];
 
-  let rows = [];
+  let rows;
   try {
     const res = await fetch(
       `${API_BASE}/noticeboard/editedview/get`,

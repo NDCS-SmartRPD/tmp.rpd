@@ -1022,7 +1022,7 @@ async function postSurveyAngleLock(path, payload) {
   });
   const tag = res.ok ? "✓" : "✕";
   console.log(`[preview3D] ${tag} POST ${path} status=${res.status}`);
-  let json = null;
+  let json;
   try {
     json = await res.json();
   } catch {
@@ -1154,7 +1154,7 @@ async function computeSurveyingNoPdForJaw(jaw, direction) {
   const tag = res.ok ? "✓" : "✕";
   console.log(`[preview3D] ${tag} POST ${path} (${jaw}) status=${res.status} ${dt}ms`);
 
-  let json = null;
+  let json;
   try {
     json = await res.json();
   } catch {

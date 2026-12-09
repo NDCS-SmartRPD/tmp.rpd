@@ -213,7 +213,6 @@ export async function loadInteractiveJawPreview(area) {
     // download overlaps the STL/undercut requests (the fetches don't need THREE).
     const depsPromise = ensureThreeDeps();
     // DB heatmap retrieval intentionally off — saved insertion angles are the source of truth (autoApplySavedSurveyAngles calls the DLL on load).
-    // const undercutPromise = fetchUndercutForCase();
     const undercutPromise = Promise.resolve({ upper: null, lower: null });
     const jawFilesPromise = fetchJawFilesForCase();
     // Prefetch case data so SET SURVEY ANGLE can preserve the unmodified jaw's
@@ -1346,66 +1345,6 @@ async function fetchParameterisedMeshForCase() {
   return [];
 }
 
-async function fetchUndercutForCase() {
-  if (!state.caseIntID) return { upper: null, lower: null };
-  const user = getLoggedInUser();
-  const uuid = user?.uuid || PREVIEW_FALLBACK_UUID;
-
-  const baseBody = {
-    machine_id: PREVIEW_MACHINE_ID,
-    uuid,
-    case_int_id: state.caseIntID,
-    caseIntID: state.caseIntID,
-  };
-
-  const requestJaw = async (jawType, label) => {
-    const t0 = performance.now();
-    try {
-      const res = await fetch(`${SMARTRPD_API_BASE}/undercutheatmap/get`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...baseBody, jaw_type: jawType }),
-      });
-      const dt = Math.round(performance.now() - t0);
-      const tag = res.ok ? "✓" : "✕";
-      console.log(`[preview3D] ${tag} POST /undercutheatmap/get (${label}) status=${res.status} ${dt}ms`);
-      if (!res.ok) return null;
-      return await res.json();
-    } catch (err) {
-      console.warn(`[preview3D] ✕ POST /undercutheatmap/get (${label}) failed`, err);
-      return null;
-    }
-  };
-
-  const normalizeJawType = (value) => {
-    if (value === 2 || value === "2") return "upper";
-    if (value === 1 || value === "1") return "lower";
-    const s = String(value || "").toLowerCase();
-    if (s.includes("upper")) return "upper";
-    if (s.includes("lower")) return "lower";
-    return null;
-  };
-
-  const [upperReq, lowerReq] = await Promise.all([
-    requestJaw(2, "upper"),
-    requestJaw(1, "lower"),
-  ]);
-
-  let upper = null;
-  let lower = null;
-  for (const item of [upperReq, lowerReq]) {
-    const key = normalizeJawType(item?.jaw_type);
-    if (key === "upper") upper = item;
-    else if (key === "lower") lower = item;
-  }
-
-  // Fallback to request-order if backend omits jaw_type.
-  if (!upper) upper = upperReq;
-  if (!lower) lower = lowerReq;
-
-  return { upper, lower };
-}
-
 async function handleOcclusionToggle() {
   if (preview3DState.heatmapMode === "occlusion") {
     setOcclusionEnabled(false);
@@ -1514,7 +1453,7 @@ async function computeAndApplyOcclusionHeatmap() {
 
   setOcclusionLoading(true);
   const t0 = performance.now();
-  let json = null;
+  let json;
   try {
     const res = await fetch(`${SMARTRPD_API_BASE}${path}`, {
       method: "POST",
@@ -2616,7 +2555,7 @@ function occlusionBandHex(value) {
 }
 
 export function buildDllUndercutSurface(jaw, response) {
-  let values = null;
+  let values;
   if (response?.surveying_values_base64) {
     values = new Float32Array(base64ToArrayBuffer(response.surveying_values_base64));
   } else if (Array.isArray(response?.surveying_values)) {
@@ -2652,7 +2591,7 @@ export function buildDllOcclusionSurface(jaw, response) {
     ? response.records.find((item) => normalizeOcclusionJaw(item) === jaw)
     : response;
 
-  let values = null;
+  let values;
   if (record?.occlusion_values_base64) {
     values = new Float32Array(base64ToArrayBuffer(record.occlusion_values_base64));
   } else if (Array.isArray(record?.occlusion_values)) {
@@ -2707,10 +2646,6 @@ function surfaceVertexCount(surface, field) {
 // Vertices the backend surveyed for this jaw (the heatmap is RGBA float per vertex).
 function surveyingVertexCount(surface) {
   return surfaceVertexCount(surface, "surveying_values");
-}
-
-function occlusionVertexCount(surface) {
-  return surfaceVertexCount(surface, "occlusion_values");
 }
 
 function hasUndercutSurface(surface) {
@@ -3528,7 +3463,7 @@ async function ensureExtraOcclusionHeatmaps() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    let json = null;
+    let json;
     try {
       json = await res.json();
     } catch {
@@ -3628,7 +3563,7 @@ async function computeExtraJawUndercutSurface(jaw, stlDataBase64, label) {
   const tag = res.ok ? "✓" : "✕";
   console.log(`[preview3D] ${tag} POST ${path} extra ${label} (${jaw}) status=${res.status} ${dt}ms`);
 
-  let json = null;
+  let json;
   try {
     json = await res.json();
   } catch {

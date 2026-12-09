@@ -219,7 +219,7 @@ function isDataUrlImage(v) {
 // Desktop filenames prefix `2D_*` for instructions, `3D_*` (or none) for viewcaptures.
 // Anything else defaults to viewcaptures so nothing is silently dropped.
 function isInstructionFilename(name) {
-  return /^\s*2d[_\-\.\s]/i.test(String(name || ""));
+  return /^\s*2d[_\-.\s]/i.test(String(name || ""));
 }
 
 function buildServerEntries(editedRow) {
@@ -263,7 +263,7 @@ function buildServerEntries(editedRow) {
 // the right bucket. Never double-prefix one that already has it.
 function ensureKindPrefix(title, kind) {
   const t = String(title || "").trim();
-  if (/^\s*(2d|3d)[_\-\.\s]/i.test(t)) return t;
+  if (/^\s*(2d|3d)[_\-.\s]/i.test(t)) return t;
   const prefix = kind === "instruction" ? "2D_" : "3D_";
   return `${prefix}${t || (kind === "instruction" ? "Instruction" : "Viewcapture")}`;
 }
@@ -1076,7 +1076,7 @@ export async function buildReportHtml(
   const lowerRow = buildReportRowHtml(LOWER_TEETH, assetBase, notes);
   const legend = buildReportLegendHtml(assetBase);
   const printScript = autoPrint
-    ? `<script>window.addEventListener("load", () => setTimeout(() => window.print(), 400));<\/script>`
+    ? `<script>window.addEventListener("load", () => setTimeout(() => window.print(), 400));</script>`
     : "";
 
   const html = `<!doctype html>

@@ -1733,7 +1733,6 @@ const ARTIFICIAL_TEETH_RENDER_RULE_VERSION = "surfaceMesh-apiMeshCenter-v2";
 export function createArtificialTeethRenderer({
   scene,
   parentObject,
-  camera = null,
   apiClient,
   onStatus = null,
   onPerformance = null,
@@ -3661,7 +3660,7 @@ export function createArtificialTeethRenderer({
       body: JSON.stringify(payload),
     });
     const text = await response.text();
-    let parsed = null;
+    let parsed;
     try {
       parsed = text ? JSON.parse(text) : null;
     } catch {

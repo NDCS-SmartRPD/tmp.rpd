@@ -57,7 +57,7 @@ async function postClinical(path, payload) {
     body: JSON.stringify(payload),
   });
   logApi(res, `POST ${path}`);
-  let body = null;
+  let body;
   try {
     body = await res.json();
   } catch {

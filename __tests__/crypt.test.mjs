@@ -23,7 +23,7 @@ describe('lol function (encrypt/decrypt)', () => {
     let result;
     try {
       result = lol('invalidEncryptedString');
-    } catch (e) {
+    } catch {
       result = NaN; // 若抛错，也视为失败解密
     }
     expect(Number.isNaN(result)).toBe(true);

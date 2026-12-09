@@ -757,7 +757,7 @@ let cachedPageCss = "";
 function readCssFromStyleSheets() {
   const parts = [];
   for (const sheet of Array.from(document.styleSheets)) {
-    let rules = null;
+    let rules;
     try {
       rules = sheet.cssRules || sheet.rules;
     } catch {
@@ -1127,7 +1127,7 @@ async function uploadCaseThumbnail(dataUrl, slot) {
     return false;
   }
 
-  let loggedInUser = null;
+  let loggedInUser;
   try {
     const raw = localStorage.getItem("loggedInUser");
     loggedInUser = raw ? JSON.parse(raw) : null;

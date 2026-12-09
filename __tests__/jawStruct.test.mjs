@@ -88,7 +88,6 @@ describe("load -> save round-trip (no edits)", () => {
     const savedText = normalizeStamp(encodeJawStructText(state, jawSide));
     if (loadedText !== savedText) {
       // Surface the exact field-level drift so the mismatch is actionable.
-      // eslint-disable-next-line no-console
       console.error(`\n[round-trip] ${recordType}:\n${lineDiffs(loadedText, savedText).join("\n")}\n`);
     }
     expect(savedText).toBe(loadedText);

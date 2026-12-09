@@ -715,7 +715,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       },
     ];
 
-    let caseIntID = null;
+    let caseIntID;
     try {
       const res = await fetch(
         `${API_BASE}/case`,

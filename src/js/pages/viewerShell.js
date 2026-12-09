@@ -261,7 +261,7 @@ function wireSidebarReturn() {
               "postLoginRedirect",
               `${window.location.origin}${caseListUrl}`
             );
-          } catch (_) {}
+          } catch {}
           window.location.href = `${window.location.origin}${basePath}/index.html`;
         },
       });

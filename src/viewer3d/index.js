@@ -1543,7 +1543,7 @@ function parsePolylineTextSegments(value) {
     return { x: coords[0], y: coords[1], z: coords[2] };
   };
 
-  const collectPoints = (startIndex, nodeCount = 0) => {
+  const collectPoints = (startIndex) => {
     const points = [];
     let nextIndex = startIndex;
 
@@ -1765,7 +1765,7 @@ function normalizePolylineResponse(rawResponse) {
   return normalized;
 }
 
-function getPolylineSegmentColor(component, segmentIndex) {
+function getPolylineSegmentColor(component) {
   if (/omit\s*reference/i.test(component || "")) {
     return 0x9ca3af;
   }
@@ -3078,8 +3078,7 @@ function refreshPolylineGeometryForHandle(handle) {
   });
 }
 
-function updatePolylinePointFromLocal(handle, index, localPoint, options = {}) {
-  const handleGroup = handle.userData.handleGroup;
+function updatePolylinePointFromLocal(handle, index, localPoint) {
   const positionAttribute = handle.userData.positionAttribute;
   if (!positionAttribute) return;
 
@@ -3382,10 +3381,6 @@ function removeViewerLoadingScreen() {
         if (thumbnailData[thumb].slot == 0) {
           const test = thumbnailData[thumb].data;
           window.thumbnailBase64 = test;
-          const isMobile =
-            /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-              navigator.userAgent
-            );
           // Container for thumbnail + 2D buttons
           const thumbWrapper = document.createElement("div");
           thumbWrapper.dataset.twodViewerBlock = "true";
@@ -3554,7 +3549,7 @@ function removeViewerLoadingScreen() {
                 loggedIn = !!JSON.parse(
                   localStorage.getItem("loggedInUser") || "null"
                 )?.uuid;
-              } catch (_) {}
+              } catch {}
 
               // Logged-in users skip the gate (pathway 1).
               if (loggedIn) {
@@ -3570,7 +3565,7 @@ function removeViewerLoadingScreen() {
                     // Return to the 2D noticeboard after a successful login.
                     try {
                       localStorage.setItem("postLoginRedirect", noticeboardURL);
-                    } catch (_) {}
+                    } catch {}
                     window.location.href = `${window.location.origin}${basePath}/index.html`;
                   }),
                 onGuest: openHistory,
@@ -3891,13 +3886,7 @@ function removeViewerLoadingScreen() {
       //console.log('raw: ' + close);
 
       // this is for the generation of button to change to closed mesh if it exist
-      let name_of_mesh;
       if (!close) {
-        if (url == "/parameterisation/mesh/getall") {
-          name_of_mesh = "Jaw mesh";
-        } else if (url == "/surface/getall") {
-          name_of_mesh = "Denture mesh";
-        }
         // Await the pre-started promise rather than issue a second request.
         // Skipped on the landing pass: the UI builds with no case mesh yet.
         responseData = caseMeshRequested ? await meshPromises[url] : "stl";
@@ -6806,7 +6795,6 @@ function removeViewerLoadingScreen() {
     try {
       for (let slot = 1; slot <= 4; slot++) {
         //for (let slot = 4; slot>0; slot--){
-        const slotStartedAt = performance.now();
         const payload = [authPayload, { slotNumber: slot }];
 
         // Bytes for this slot go to this slot's bar.
@@ -6914,9 +6902,9 @@ function removeViewerLoadingScreen() {
     });
     for (const offFile of jawFirstResponseDatas) {
       const meshFileStartedAt = performance.now();
-      let meshDecodeMs = 0;
-      let meshParseMs = 0;
-      let meshAddMs = 0;
+      let meshDecodeMs;
+      let meshParseMs;
+      let meshAddMs;
       const meshCategory = offFile.filename.includes("surface")
         ? "framework/denture"
         : "jaw";
@@ -7133,10 +7121,6 @@ function removeViewerLoadingScreen() {
     caseTitle.textContent = `🦷 Case: ${window.caseID}`; // Display the case name
     caseTitle.className = "case-title"; // CSS class for styling
 
-    const isMobile =
-      /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-        navigator.userAgent
-      );
     caseTitle.style.transform = "translateX(-50%)";
 
     // Insert it into container3D

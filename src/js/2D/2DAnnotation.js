@@ -1314,7 +1314,7 @@ async function refreshDesignUiAfterJawStructApply() {
     ]);
     catalog.renderComponentCatalog();
     locks.updateEditModeUI();
-  } catch (_) {}
+  } catch {}
 }
 
 function jawsWithDllProposalTargets() {

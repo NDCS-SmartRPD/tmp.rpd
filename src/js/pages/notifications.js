@@ -200,7 +200,7 @@ import { API_BASE, MACHINE_ID } from "../shared/api.js";
             const d = await r.json();
             if (d && d.case_id) caseNameMap[String(cid)] = d.case_id;
           }
-        } catch (_) {}
+        } catch {}
       }));
 
       // E. 渲染

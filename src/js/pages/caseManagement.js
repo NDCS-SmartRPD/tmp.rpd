@@ -565,7 +565,7 @@ function triggerBlobDownload(bytes, filename) {
 
 
 function safeDownloadBase(name, fallback = "case") {
-  return String(name || fallback).replace(/[^a-z0-9_\-]+/gi, "_").replace(/^_+|_+$/g, "") || fallback;
+  return String(name || fallback).replace(/[^a-z0-9_-]+/gi, "_").replace(/^_+|_+$/g, "") || fallback;
 }
 
 // Fetch the case's STL files, preferring processed STLs and falling back to raw.
@@ -915,7 +915,7 @@ async function downloadCaseFiles(caseIntId, caseLabel, apiStatus) {
 
   toast.info("Preparing download…");
   const progressToken = beginCaseDownloadProgress("Collecting jaw files…");
-  const base = String(caseLabel || `case_${caseIntId}`).replace(/[^a-z0-9_\-]+/gi, "_");
+  const base = String(caseLabel || `case_${caseIntId}`).replace(/[^a-z0-9_-]+/gi, "_");
   const zip = new window.JSZip();
   let added = 0;
 
