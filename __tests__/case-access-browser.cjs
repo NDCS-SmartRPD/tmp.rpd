@@ -7,6 +7,9 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
+// The real 3D link row, so the checks follow the markup the case list ships.
+const linkRow = fs.readFileSync(path.join(root, 'src/pages/case_list.html'), 'utf8')
+  .match(/<div class="cm-3d-link" id="view3dLinkRow">[\s\S]*?(?=<div class="cc-upload-pane)/)[0];
 const server = http.createServer((req, res) => {
   const target = path.resolve(root, `.${decodeURIComponent(new URL(req.url, 'http://localhost').pathname)}`);
   if (!target.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
@@ -50,7 +53,7 @@ const server = http.createServer((req, res) => {
         } else if (/\/js\/pages\/(viewerShell|versionHistory|caseActivity)\.js$/.test(url)) {
           await route.fulfill({ contentType: 'text/javascript', body: '' });
         } else if (url === `${origin}/index.html` || url.endsWith('/case_list.html')) {
-          await route.fulfill({ contentType: 'text/html', body: '<link rel="stylesheet" href="/css/toast.css"><h1>Destination</h1><div id="view3dLinkRow"><button id="copy3dLinkBtn">Copy</button><button id="generateQrBtn">QR</button></div>' });
+          await route.fulfill({ contentType: 'text/html', body: `<!DOCTYPE html>${['tokens', 'case_list', 'toast'].map(name => `<link rel="stylesheet" href="/css/${name}.css">`).join('')}<link rel="stylesheet" href="/vendor/font-awesome/css/all.min.css"><script src="/vendor/qrcodejs/qrcode.min.js"></script><h1>Destination</h1><div style="width:294px;margin:200px 0 0 40px"><div class="cm-detail-cta">${linkRow}</div></div>` });
         } else if (!url.startsWith(origin)) await route.abort();
         else await route.continue();
       });
@@ -126,10 +129,39 @@ const server = http.createServer((req, res) => {
       if (role === 'coowner') await manager.page.setViewportSize({ width: 390, height: 844 });
       await manager.page.evaluate(async () => {
         window.selectedCaseId = 42;
-        await (await import('/src/js/shared/caseShareControls.js')).refreshCaseShareControls(42);
+        const controls = await import('/src/js/shared/caseShareControls.js');
+        controls.initGuestLinkMenu();
+        await controls.refreshCaseShareControls(42);
       });
       assert.equal(await manager.page.locator('#copy3dLinkBtn').isEnabled(), true);
-      await manager.page.getByRole('button', { name: 'Manage guest links', exact: true }).click();
+      // Three controls of equal width, none clipping its label; no QR button.
+      const row = await manager.page.evaluate(() => ({
+        widths: [...document.getElementById('view3dLinkRow').children].map(el => Math.round(el.getBoundingClientRect().width)),
+        clipped: [...document.querySelectorAll('.cm-3d-btn-text')].filter(el => el.scrollWidth > el.clientWidth).map(el => el.textContent),
+        qr: Boolean(document.getElementById('generateQrBtn')),
+      }));
+      assert.equal(row.widths.length, 3);
+      assert.ok(Math.max(...row.widths) - Math.min(...row.widths) <= 1, `unequal widths: ${row.widths}`);
+      assert.deepEqual(row.clipped, []);
+      assert.equal(row.qr, false);
+      // The menu closes on Escape and on an outside click.
+      const menuToggle = manager.page.getByRole('button', { name: 'Guest link options', exact: true });
+      const manageItem = manager.page.getByRole('menuitem', { name: 'Manage guest links', exact: true });
+      assert.equal(await manageItem.isVisible(), false);
+      await menuToggle.click();
+      await manageItem.waitFor();
+      await manager.page.keyboard.press('Escape');
+      assert.equal(await manageItem.isVisible(), false);
+      assert.equal(await menuToggle.evaluate(el => el === document.activeElement), true);
+      await menuToggle.click();
+      if (process.env.SMARTRPD_ACCESS_SCREENSHOTS) {
+        fs.mkdirSync(path.join(root, '.access-work'), { recursive: true });
+        await manager.page.screenshot({ path: path.join(root, '.access-work', `link-row-${role}.png`) });
+      }
+      await manager.page.getByRole('heading', { name: 'Destination' }).click();
+      assert.equal(await manageItem.isVisible(), false);
+      const openManager = async () => { await menuToggle.click(); await manageItem.click(); };
+      await openManager();
       await manager.page.getByRole('heading', { name: 'Guest links', exact: true }).waitFor();
       await manager.page.locator('.gl-badge').getByText('Active', { exact: true }).waitFor();
       await manager.page.getByRole('button', { name: 'Create replacement', exact: true }).click();
@@ -138,6 +170,39 @@ const server = http.createServer((req, res) => {
       assert.match(await input.inputValue(), /#share=synthetic-created-token$/);
       const replacementCount = () => manager.calls.filter(call => call.path.endsWith('/case/share/replace')).length;
       assert.equal(replacementCount(), 1);
+      // The QR code sits beside the link (above it on a phone), over three equal actions.
+      const share = await manager.page.evaluate(() => {
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        return {
+          qr: box('.gl-qr canvas').toJSON(), input: box('#guestLinkUrl').toJSON(),
+          buttons: [...document.querySelectorAll('.gl-share-actions button')].map(el => ({ text: el.textContent.trim(), width: Math.round(el.getBoundingClientRect().width), top: el.getBoundingClientRect().top, clipped: el.scrollWidth > el.clientWidth })),
+        };
+      });
+      assert.ok(share.qr.width >= 150);
+      if (role === 'owner') assert.ok(share.qr.right <= share.input.left && share.qr.top < share.input.bottom);
+      else assert.ok(share.qr.bottom <= share.input.top);
+      assert.deepEqual(share.buttons.map(button => button.text), ['Copy', 'Download', 'Refresh']);
+      assert.ok(share.buttons.every(button => button.top >= share.input.bottom && !button.clipped && Math.abs(button.width - share.buttons[0].width) <= 1));
+      // Clicking the code enlarges it over the popup; Escape or a click only closes that.
+      const enlarge = manager.page.getByRole('button', { name: 'Enlarge QR code', exact: true });
+      const preview = manager.page.getByRole('dialog', { name: 'QR code preview', exact: true });
+      for (const close of [() => manager.page.keyboard.press('Escape'), () => preview.click({ position: { x: 5, y: 5 } }), () => preview.getByRole('button', { name: 'Close preview', exact: true }).click()]) {
+        await enlarge.click();
+        const big = await preview.getByRole('img').boundingBox();
+        assert.ok(big.width >= share.qr.width * 1.8 && Math.abs(big.width - big.height) <= 1, `preview ${big.width}x${big.height}`);
+        if (process.env.SMARTRPD_ACCESS_SCREENSHOTS) await manager.page.screenshot({ path: path.join(root, '.access-work', `qr-preview-${role}.png`) });
+        await close();
+        await preview.waitFor({ state: 'detached' });
+        assert.equal(await input.isVisible(), true);
+        assert.equal(await enlarge.evaluate(el => el === document.activeElement), true);
+      }
+      const [download] = await Promise.all([
+        manager.page.waitForEvent('download'),
+        manager.page.getByRole('button', { name: 'Download QR code', exact: true }).click(),
+      ]);
+      assert.equal(download.suggestedFilename(), 'case_42_guest_qr.png');
+      if (process.env.SMARTRPD_ACCESS_SCREENSHOTS) await download.saveAs(path.join(root, '.access-work', `qr-${role}.png`));
+      assert.equal(replacementCount(), 1);
       await manager.page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async value => { window.copiedGuestLink = value; } } }));
       await manager.page.getByRole('button', { name: 'Copy link', exact: true }).click();
       await manager.page.getByText('Link copied. Its expiry stays the same.', { exact: true }).waitFor();
@@ -145,22 +210,50 @@ const server = http.createServer((req, res) => {
       assert.equal(replacementCount(), 1);
       assert.equal(await manager.page.evaluate(() => document.querySelector('.guest-links-dialog').scrollWidth <= document.querySelector('.guest-links-dialog').clientWidth), true);
       if (process.env.SMARTRPD_ACCESS_SCREENSHOTS) await manager.page.screenshot({ path: path.join(root, '.access-work', `guest-links-${role}.png`) });
-      await manager.page.getByRole('button', { name: 'Done', exact: true }).click();
-      await manager.page.getByRole('button', { name: 'Manage guest links', exact: true }).click();
+      await manager.page.getByRole('button', { name: 'Close guest links', exact: true }).click();
+      assert.equal(await menuToggle.evaluate(el => el === document.activeElement), true);
+      await openManager();
       await manager.page.getByRole('button', { name: 'Copy link', exact: true }).waitFor();
       assert.equal(replacementCount(), 1);
-      await manager.page.getByRole('button', { name: 'Done', exact: true }).click();
+      await manager.page.getByRole('button', { name: 'Close guest links', exact: true }).click();
+      // Refresh is the one action that replaces the link.
+      await openManager();
+      await manager.page.getByRole('button', { name: 'Refresh link', exact: true }).click();
+      await manager.page.getByText('Your new link is ready. The previous one no longer works.', { exact: true }).waitFor();
+      assert.equal(replacementCount(), 2);
+      assert.equal(await manager.page.locator('.gl-qr canvas').count(), 1);
+      await manager.page.getByRole('button', { name: 'Close guest links', exact: true }).click();
       manager.invalidateToken();
-      await manager.page.getByRole('button', { name: 'Manage guest links', exact: true }).click();
+      await openManager();
       await manager.page.getByRole('button', { name: 'Create replacement', exact: true }).waitFor();
       assert.equal(await input.isVisible(), false);
-      assert.equal(replacementCount(), 1);
-      assert.equal(await manager.page.getByRole('button', { name: 'Revoke all guest links', exact: true }).count(), role === 'owner' ? 1 : 0);
-      await manager.page.getByRole('button', { name: 'Revoke my link', exact: true }).click();
+      assert.equal(await manager.page.locator('.gl-qr').isVisible(), false);
+      assert.equal(replacementCount(), 2);
+      // Revoking sits behind the Manage access dropdown, collapsed on open.
+      const revokeOwn = manager.page.getByRole('button', { name: 'Revoke my link', exact: true });
+      const revokeAll = manager.page.getByRole('button', { name: 'Revoke all guest links', exact: true });
+      const manageAccess = manager.page.locator('.gl-management > summary');
+      assert.equal(await revokeOwn.count() + await revokeAll.count(), 0);
+      await manageAccess.click();
+      await revokeOwn.waitFor();
+      assert.equal(await revokeAll.count(), role === 'owner' ? 1 : 0);
+      if (process.env.SMARTRPD_ACCESS_SCREENSHOTS) await manager.page.screenshot({ path: path.join(root, '.access-work', `guest-links-${role}-access.png`) });
+      if (role === 'owner') {
+        // Collapsing abandons an unconfirmed revoke-all.
+        const confirmAll = manager.page.getByRole('button', { name: 'Confirm revoke all', exact: true });
+        await revokeAll.click();
+        await confirmAll.waitFor();
+        await manageAccess.click();
+        await confirmAll.waitFor({ state: 'hidden' });
+        await manageAccess.click();
+        await revokeAll.waitFor();
+        assert.equal(await confirmAll.count(), 0);
+      }
+      await revokeOwn.click();
       await manager.page.getByText('You have no active guest link for this case.', { exact: true }).waitFor();
       assert.ok(manager.calls.some(call => call.path.endsWith('/case/share/revoke')));
       if (role === 'owner') {
-        await manager.page.getByRole('button', { name: 'Revoke all guest links', exact: true }).click();
+        await revokeAll.click();
         assert.equal(manager.calls.filter(call => call.path.endsWith('/case/share/revoke-all')).length, 0);
         await manager.page.getByRole('button', { name: 'Confirm revoke all', exact: true }).click();
         await manager.page.getByText('All guest links for this case were revoked.', { exact: true }).waitFor();

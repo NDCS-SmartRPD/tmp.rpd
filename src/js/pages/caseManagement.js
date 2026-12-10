@@ -1,6 +1,6 @@
 import { lol } from "../shared/crypt.js";
 import { logoutSession } from '../shared/session.js';
-import { refreshCaseShareControls } from '../shared/caseShareControls.js';
+import { initGuestLinkMenu, refreshCaseShareControls } from '../shared/caseShareControls.js';
 import { getAppBasePath } from "../shared/pageContext.js";
 import { buildThreeDViewerUrl, createSharedThreeDViewerUrl } from "../shared/caseLinks.js";
 import { toast, confirmModal, openThemedCalendar, attachThemedCalendar, calIsoFromDate } from "../shared/toast.js";
@@ -1565,64 +1565,6 @@ async function fireLastOpenedBump(caseId, user) {
   if (!res.ok) {
     throw new Error(`PUT /case/${caseId} status=${res.status}`);
   }
-}
-
-// QR code of the 3D viewer URL, generated fully client-side (qrcodejs) so the
-// URL never reaches a third party. Offers a PNG download.
-function showThreeDViewerQr(url) {
-  if (typeof window.QRCode === "undefined") {
-    toast.error("QR code library failed to load. Please try again.");
-    return;
-  }
-
-  const overlay = document.createElement("div");
-  overlay.className = "cm-qr-modal";
-  overlay.innerHTML =
-    '<div class="cm-qr-backdrop"></div>' +
-    '<div class="cm-qr-panel" role="dialog" aria-modal="true" aria-label="3D viewer QR code">' +
-    '<div class="cm-qr-header">' +
-    '<h2 class="cm-qr-title">Scan to open 3D viewer</h2>' +
-    '<button type="button" class="cm-qr-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>' +
-    "</div>" +
-    '<div class="cm-qr-code" id="cmQrCode"></div>' +
-    '<p class="cm-qr-url"></p>' +
-    '<button type="button" class="cm-btn cm-btn-primary cm-qr-download">Save</button>' +
-    "</div>";
-  document.body.appendChild(overlay);
-
-  const codeEl = overlay.querySelector("#cmQrCode");
-  new window.QRCode(codeEl, {
-    text: url,
-    width: 220,
-    height: 220,
-    correctLevel: window.QRCode.CorrectLevel.M,
-  });
-  overlay.querySelector(".cm-qr-url").textContent = url;
-
-  const close = () => {
-    overlay.remove();
-    document.removeEventListener("keydown", onKey, true);
-  };
-  const onKey = (e) => {
-    if (e.key === "Escape") close();
-  };
-  overlay.querySelector(".cm-qr-backdrop").addEventListener("click", close);
-  overlay.querySelector(".cm-qr-close").addEventListener("click", close);
-  document.addEventListener("keydown", onKey, true);
-
-  overlay.querySelector(".cm-qr-download").addEventListener("click", () => {
-    const node = codeEl.querySelector("img") || codeEl.querySelector("canvas");
-    let dataUrl = "";
-    if (node?.tagName === "IMG") dataUrl = node.src;
-    else if (node?.tagName === "CANVAS") dataUrl = node.toDataURL("image/png");
-    if (!dataUrl) return;
-    const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = `case_${window.selectedCaseId ?? "3d"}_qr.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  });
 }
 
 // 显示基本信息
@@ -3219,25 +3161,6 @@ if (filterSel) filterSel.addEventListener("change", () => applyClientFilters());
     });
   }
 
-  // Generate a QR code of the selected case's 3D viewer link.
-  const generateQrBtn = document.getElementById("generateQrBtn");
-  if (generateQrBtn) {
-    generateQrBtn.addEventListener("click", async () => {
-      const caseId = window.selectedCaseId;
-      if (!caseId) {
-        toast.warning("Please select a case first.");
-        return;
-      }
-      try {
-        const url3d = await createSharedThreeDViewerUrl(caseId);
-        showThreeDViewerQr(url3d);
-      } catch (err) {
-        console.warn("Failed to create 3D viewer QR link", err);
-        toast.error("Couldn't create the viewer link.");
-      }
-    });
-  }
-
   // Copy the selected case's 3D viewer link to the clipboard.
   const copy3dLinkBtn = document.getElementById("copy3dLinkBtn");
   if (copy3dLinkBtn) {
@@ -3257,6 +3180,8 @@ if (filterSel) filterSel.addEventListener("change", () => applyClientFilters());
       }
     });
   }
+
+  initGuestLinkMenu();
 
   // Open the 3D viewer as the currently logged-in user (no identity swap).
   const export3dLinkBtn = document.getElementById("export3dLinkBtn");

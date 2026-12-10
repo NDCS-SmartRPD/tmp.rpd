@@ -599,7 +599,7 @@ export const HELP_TOPICS = [
     keywords: ["3d", "link", "share", "url", "copy", "send", "viewer", "export", "client"],
     phrases: ["how do i share the 3d view", "how do i copy the 3d link", "send the 3d viewer"],
     answer:
-      "The 3D link row in the case detail panel gives you a viewer URL for the case — copy it with the copy button, or open it with the export button.",
+      "The row at the bottom of the case detail panel has the case's 3D Viewer: Open 3D opens it, and the copy button copies a read-only guest link. The arrow beside the copy button opens Manage guest links, where you can show the link as a QR code, check when it expires or revoke it.",
     steps: [
       { text: "Select the case in the list.", ...PICK_CASE },
       {
@@ -609,7 +609,7 @@ export const HELP_TOPICS = [
         info: true,
       },
       {
-        text: "Use the copy button for the link, or the export button to open it.",
+        text: "Use the copy button for the link, or Open 3D to open it.",
         selector: "#view3dLinkRow",
         ...IN_DETAIL,
         advanceOn: "button",
@@ -640,18 +640,15 @@ export const HELP_TOPICS = [
     keywords: ["qr", "code", "scan", "phone", "mobile", "tablet", "share"],
     phrases: ["how do i generate a qr code", "open the case on my phone"],
     answer:
-      "The QR button beside the 3D link turns that link into a QR code, so a phone or tablet can open the 3D viewer by scanning it.",
+      "Manage guest links shows your guest link as a QR code, so a phone or tablet can open the 3D Viewer by scanning it. Select the code to enlarge it; Download saves it as an image. If no code is showing, create a link there first.",
     steps: [
       { text: "Select the case in the list.", ...PICK_CASE },
-      { text: "In the 3D link row, select the QR button.", selector: "#generateQrBtn", ...IN_DETAIL },
+      { text: "Select the arrow beside the copy button.", selector: "#guestLinkMenuBtn", ...IN_DETAIL },
       {
-        text: "Scan the code with the device you want to view on.",
-        selector: ".cm-qr-panel",
-        reveal: "#generateQrBtn",
-        dismiss: ".cm-qr-close",
-        built: true,
+        text: "Choose Manage guest links. The QR code is beside your link.",
+        selector: "#manageGuestLinksBtn",
+        reveal: "#guestLinkMenuBtn",
         follows: true,
-        next: true,
       },
     ],
     related: ["share-3d-link", "navigate-3d"],
@@ -1215,7 +1212,7 @@ export const HELP_TOPICS = [
     steps: [
       { text: "Select the case in the case list.", ...PICK_CASE },
       {
-        text: "Use the 3D link row in the detail panel — copy the link, open it, or show the QR code.",
+        text: "Use the 3D link row in the detail panel — copy the link, or select Open 3D.",
         selector: "#view3dLinkRow",
         ...IN_DETAIL,
         advanceOn: "button",

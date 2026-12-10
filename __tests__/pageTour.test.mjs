@@ -493,10 +493,9 @@ describe("the walk through Create Case", () => {
       </div>
       <button class="start-case-button">Start Case</button>
       <div id="view3dLinkRow">3D link</div>
-      <button id="generateQrBtn">QR</button>
     `,
       "#createCaseBtn, .cm-stat-filters, #searchCaseInput, .cm-table thead, #notificationBtn, " +
-        "#footerMenuBtn, .start-case-button, #view3dLinkRow, #generateQrBtn",
+        "#footerMenuBtn, .start-case-button, #view3dLinkRow",
       "/src/pages/case_list.html"
     );
 
@@ -551,12 +550,12 @@ describe("the walk through Create Case", () => {
     expect(currentTitle()).toBe("Start designing");
   });
 
-  test("the 3D link and QR come after the form, once the list is back", async () => {
+  test("the 3D link comes after the form, once the list is back", async () => {
     buildCreatePage();
     const titles = await walkTitles("case_list");
     expect(titles.indexOf("Back to the case list")).toBeLessThan(titles.indexOf("Start designing"));
     expect(titles.indexOf("Start designing")).toBeLessThan(titles.indexOf("Share the 3D link"));
-    expect(titles.at(-1)).toBe("Or scan it on a phone");
+    expect(titles.at(-1)).toBe("Share the 3D link");
   });
 });
 

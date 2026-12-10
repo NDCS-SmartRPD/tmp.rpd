@@ -21,7 +21,7 @@
     <script src="../../../vendor/jszip/jszip.min.js"></script>
     <!-- Rasterizes the case report for the bulk-download .docx (accessibility.js). -->
     <script src="../../../vendor/html2canvas/html2canvas.min.js"></script>
-    <!-- Client-side QR generation for the "Generate QR" button (caseManagement.js). -->
+    <!-- Client-side QR generation for the guest links popup (qrCode.js). -->
     <script src="../../../vendor/qrcodejs/qrcode.min.js"></script>
   </head>
   <body data-admin-page="1">
@@ -578,39 +578,51 @@
             <button
               type="button"
               id="export3dLinkBtn"
-              class="cm-3d-link-anchor cm-3d-link-icon-btn"
+              class="cm-3d-btn"
               aria-label="Open 3D viewer using your account"
-              data-tooltip="Open using your account"
+              title="Open using your account"
             >
-              <span class="cm-3d-share-icon" role="img" aria-hidden="true"></span>
+              <span class="cm-3d-share-icon" aria-hidden="true"></span>
+              <span class="cm-3d-btn-text">Open 3D</span>
             </button>
             <button
               type="button"
               id="upload3dFileBtn"
-              class="cm-3d-copy-btn"
-              aria-label="Upload to case"
-              data-tooltip="Upload reference image or 3D file"
+              class="cm-3d-btn"
+              aria-label="Upload files to case"
+              title="Upload reference image or 3D file"
             >
               <i class="fa fa-file-arrow-up" aria-hidden="true"></i>
+              <span class="cm-3d-btn-text">Upload files</span>
             </button>
-            <button
-              type="button"
-              id="copy3dLinkBtn"
-              class="cm-3d-copy-btn"
-              aria-label="Copy read-only 3D guest link"
-              data-tooltip="Copy guest link (7 days)"
-            >
-              <i class="fa-regular fa-copy" aria-hidden="true"></i>
-            </button>
-            <button type="button" id="generateQrBtn" class="cm-3d-copy-btn" title="Create guest QR code (7 days)" aria-label="Create read-only guest QR code">
-              <img
-                src="../../../assets/qr-code.png"
-                class="cm-3d-link-icon"
-                alt=""
-                aria-hidden="true"
-              />
-              <span class="cm-3d-link-text" hidden>Generate QR code</span>
-            </button>
+            <div class="cm-3d-split">
+              <button
+                type="button"
+                id="copy3dLinkBtn"
+                class="cm-3d-btn"
+                aria-label="Copy read-only 3D guest link"
+                title="Copy guest link (7 days)"
+              >
+                <i class="fa-regular fa-copy" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                id="guestLinkMenuBtn"
+                class="cm-3d-btn cm-3d-split-toggle"
+                aria-label="Guest link options"
+                title="Guest link options"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="guestLinkMenu"
+              >
+                <i class="fa fa-chevron-down" aria-hidden="true"></i>
+              </button>
+              <div class="dropdown-menu cm-3d-split-menu hidden" id="guestLinkMenu" role="menu">
+                <button class="dropdown-item" id="manageGuestLinksBtn" type="button" role="menuitem">
+                  <i class="fa fa-link" aria-hidden="true"></i><span>Manage guest links</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 

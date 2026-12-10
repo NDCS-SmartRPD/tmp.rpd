@@ -1,7 +1,24 @@
 import { apiPost } from './api.js';
 import { requestCaseAccess } from './caseAccess.js';
 import { createSharedThreeDViewerUrl, getCreatedShareLink, forgetCreatedShareLink } from './caseLinks.js';
+import { createQrCanvas, downloadCanvas } from './qrCode.js';
 import { toast } from './toast.js';
+
+// The QR code enlarged, styled like the case photo preview. A dialog of its own
+// because only another modal dialog can sit above the popup's.
+function openQrPreview(canvas) {
+  const preview = document.createElement('dialog');
+  preview.className = 'thumb-preview-overlay gl-qr-preview';
+  preview.setAttribute('aria-label', 'QR code preview');
+  preview.innerHTML = `
+    <button type="button" class="thumb-preview-close" aria-label="Close preview">&times;</button>
+    <img class="thumb-preview-img" alt="QR code for your guest link" />`;
+  preview.querySelector('img').src = canvas.toDataURL('image/png');
+  preview.onclick = () => preview.close();
+  preview.addEventListener('close', () => preview.remove(), { once: true });
+  document.body.append(preview);
+  preview.showModal();
+}
 
 export async function openGuestLinks(caseIntID) {
   if (!caseIntID) return;
@@ -28,24 +45,34 @@ export async function openGuestLinks(caseIntID) {
       <section class="gl-link-card" aria-label="Your guest link">
         <div class="gl-card-heading"><h3>Your guest link</h3><span class="gl-badge" data-badge>Checking…</span></div>
         <p class="gl-expiry" data-status aria-live="polite">Checking your link status…</p>
-        <div class="gl-url" data-url-row hidden><label for="guestLinkUrl">Share this link</label><input id="guestLinkUrl" aria-label="Guest link URL" readonly spellcheck="false" /></div>
+        <div class="gl-share" data-share hidden>
+          <button type="button" class="gl-qr" data-qr aria-label="Enlarge QR code" title="Enlarge QR code"></button>
+          <div class="gl-share-link">
+            <div class="gl-url"><label for="guestLinkUrl">Share this link</label><input id="guestLinkUrl" aria-label="Guest link URL" readonly spellcheck="false" /></div>
+            <div class="gl-share-actions">
+              <button type="button" class="gl-button gl-primary" data-copy aria-label="Copy link" title="Copy link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button>
+              <button type="button" class="gl-button gl-secondary" data-download aria-label="Download QR code" title="Download QR code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>Download</button>
+              <button type="button" class="gl-button gl-secondary" data-refresh aria-label="Refresh link" title="Create a new link and stop the previous one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3v6h-6M3 21v-6h6"/><path d="M20 9a8.5 8.5 0 0 0-15-3.5M4 15a8.5 8.5 0 0 0 15 3.5"/></svg>Refresh</button>
+            </div>
+          </div>
+        </div>
         <p class="gl-note" data-note></p>
-        <div class="gl-link-actions"><button type="button" class="gl-button gl-primary" data-main disabled>Create guest link</button><button type="button" class="gl-button gl-secondary" data-replace hidden>Replace link</button></div>
-        <p class="gl-caption">Anyone with the link can view this case. Guests cannot edit it.</p>
+        <div class="gl-link-actions" data-create-row><button type="button" class="gl-button gl-primary" data-create disabled>Create guest link</button></div>
+        <p class="gl-caption">Anyone with the link or QR code can view this case. Guests cannot edit it.</p>
       </section>
-      <section class="gl-management" data-management hidden>
-        <h3>Manage access</h3>
+      <details class="gl-management" data-management hidden>
+        <summary><h3>Manage access</h3><svg class="gl-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="gl-access-row" data-own-row hidden><div><h4>Your link</h4><p>Stop access through the link you created.</p></div><button type="button" class="gl-button gl-danger" data-own>Revoke my link</button></div>
         <div class="gl-access-row" data-all-row hidden><div><h4>All guest links</h4><p>Includes links created by your co-owners.</p></div><button type="button" class="gl-button gl-danger" data-all>Revoke all guest links</button></div>
         <div class="gl-confirm" data-confirm hidden><h4>Revoke all guest links for this case?</h4><p>Existing links will stop working for everyone.</p><div><button type="button" class="gl-button gl-secondary" data-cancel-all>Cancel</button><button type="button" class="gl-button gl-danger-solid" data-confirm-all>Confirm revoke all</button></div></div>
-      </section>
+      </details>
       <p class="gl-feedback" data-feedback role="status" aria-live="polite"></p>
       <button type="button" class="gl-button gl-secondary" data-retry hidden>Try again</button>
-    </div>
-    <footer class="gl-footer"><span>Guest links expire after seven days.</span><button type="button" class="gl-button gl-secondary" data-done>Done</button></footer>`;
+    </div>`;
   const el = name => dialog.querySelector(`[data-${name}]`);
   let info = null;
   let url = null;
+  let qr = null;
   let busy = false;
   const canRevokeAll = access.role === 'owner' || access.role === 'admin';
   function render() {
@@ -55,16 +82,23 @@ export async function openGuestLinks(caseIntID) {
     el('status').textContent = active
       ? `Expires ${new Date(info.expiresAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`
       : info ? 'You have no active guest link for this case.' : 'Checking your link status…';
-    el('url-row').hidden = !url;
-    if (dialog.querySelector('input').value !== (url || '')) dialog.querySelector('input').value = url || '';
+    el('share').hidden = !url;
+    const input = dialog.querySelector('input');
+    if (input.value !== (url || '')) {
+      input.value = url || '';
+      qr = createQrCanvas(url);
+      el('qr').replaceChildren(...(qr ? [qr] : []));
+      el('qr').hidden = !qr;
+    }
     el('note').textContent = !info ? '' : url
-      ? 'Copy this link again without changing it. Replacing it stops your previous link from working.'
-      : active ? 'This tab doesn’t have the original URL. Create a replacement to copy it here. Only your previous link will stop working.'
+      ? 'Refresh creates a new link and QR code. Your previous ones stop working.'
+      : active ? 'This tab doesn’t have the original URL. Create a replacement to get the link and QR code here. Only your previous link will stop working.'
       : 'Create a link that works for seven days. Your co-owners’ links stay unchanged.';
-    el('main').textContent = url ? 'Copy link' : active ? 'Create replacement' : 'Create guest link';
-    el('main').disabled = busy || !info;
-    el('replace').hidden = !url;
-    el('replace').disabled = busy;
+    el('create-row').hidden = Boolean(url);
+    el('create').textContent = active ? 'Create replacement' : 'Create guest link';
+    el('create').disabled = busy || !info;
+    el('copy').disabled = el('refresh').disabled = busy;
+    el('download').disabled = busy || !qr;
     el('own-row').hidden = !active;
     el('all-row').hidden = !canRevokeAll;
     el('management').hidden = !active && !canRevokeAll;
@@ -102,22 +136,22 @@ export async function openGuestLinks(caseIntID) {
       el('retry').hidden = false;
     } finally { busy = false; render(); }
   }
-  const create = () => run(async () => {
+  const create = success => run(async () => {
     await createSharedThreeDViewerUrl(caseIntID);
     await update();
-  }, 'Your link is ready. Use Copy link to share it.');
-  el('main').onclick = () => {
-    if (!url) { void create(); return; }
-    void run(async () => {
-      try { await navigator.clipboard.writeText(url); }
-      catch {
-        dialog.querySelector('input').focus();
-        dialog.querySelector('input').select();
-        throw new Error('Clipboard unavailable');
-      }
-    }, 'Link copied. Its expiry stays the same.', 'Automatic copying is unavailable. The link is selected; use your browser’s Copy action.');
-  };
-  el('replace').onclick = create;
+  }, success);
+  el('create').onclick = () => create('Your link is ready to share.');
+  el('refresh').onclick = () => create('Your new link is ready. The previous one no longer works.');
+  el('copy').onclick = () => run(async () => {
+    try { await navigator.clipboard.writeText(url); }
+    catch {
+      dialog.querySelector('input').focus();
+      dialog.querySelector('input').select();
+      throw new Error('Clipboard unavailable');
+    }
+  }, 'Link copied. Its expiry stays the same.', 'Automatic copying is unavailable. The link is selected; use your browser’s Copy action.');
+  el('qr').onclick = () => openQrPreview(qr);
+  el('download').onclick = () => downloadCanvas(qr, `case_${caseIntID}_guest_qr.png`);
   el('own').onclick = () => run(async () => {
     await apiPost('/case/share/revoke', { caseIntID });
     forgetCreatedShareLink(caseIntID);
@@ -132,7 +166,12 @@ export async function openGuestLinks(caseIntID) {
     await update();
   }, 'All guest links for this case were revoked.');
   el('retry').onclick = () => run(update);
-  el('close').onclick = el('done').onclick = () => dialog.close();
+  el('management').addEventListener('toggle', () => {
+    // On a short screen the rows open below the fold; closing drops a half-made revoke-all.
+    if (el('management').open) el('management').scrollIntoView({ block: 'nearest' });
+    else el('confirm').hidden = true;
+  });
+  el('close').onclick = () => dialog.close();
   dialog.querySelector('input').onclick = event => event.target.select();
   dialog.addEventListener('click', event => {
     const box = dialog.getBoundingClientRect();

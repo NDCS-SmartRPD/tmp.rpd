@@ -1564,163 +1564,89 @@ button {
 }
 
 /* ============ 3D viewer link ============ */
+/* Open 3D | Upload files | Copy + menu, always in equal thirds, in the same
+   green as Start Case above them (.cm-btn-primary). */
 .cm-3d-link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
-.cm-3d-link-anchor {
+.cm-3d-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--primary-dark);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.cm-3d-link-anchor:hover {
-  background: var(--line-soft);
-  border-color: var(--primary);
-}
-.cm-3d-link-icon-btn {
-  flex: 1;
+  justify-content: center;
+  gap: 5px;
   min-width: 0;
   height: 42px;
-  padding: 2px;
-  justify-content: center;
+  padding: 0 2px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #43b89e 0%, #2f9e83 100%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
-.cm-3d-link-icon {
-  width: 24px;
-  height: 24px;
+.cm-3d-link > .cm-3d-btn,
+.cm-3d-split {
+  box-shadow: 0 1px 2px rgba(37, 115, 95, 0.35), 0 10px 20px -10px rgba(37, 115, 95, 0.6);
+}
+.cm-3d-btn > i {
   flex-shrink: 0;
-  object-fit: contain;
+  font-size: 14px;
 }
-.cm-3d-link-text {
+.cm-3d-btn-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cm-3d-copy-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--primary);
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+.cm-3d-btn:hover:not(:disabled),
+.cm-3d-btn[aria-expanded="true"] {
+  background: linear-gradient(180deg, #3bae95 0%, #25735f 100%);
 }
-.cm-3d-copy-btn:hover {
-  background: var(--line-soft);
-  color: var(--primary-dark);
-  border-color: var(--primary);
+.cm-3d-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
-/* Tint the share PNG to the UI teal by using it as a mask over a solid color
-   (the PNG's alpha becomes the icon shape). */
+.cm-3d-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* Tint the share PNG to the label's colour by using it as a mask over a solid
+   color (the PNG's alpha becomes the icon shape). */
 .cm-3d-share-icon {
-  display: inline-block;
-  width: 26px;
-  height: 26px;
-  background-color: var(--primary);
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  background-color: currentColor;
   -webkit-mask: url("../assets/Icon_objects2.png") center / contain no-repeat;
   mask: url("../assets/Icon_objects2.png") center / contain no-repeat;
-  transition: background-color 0.15s ease;
-}
-.cm-3d-link-anchor:hover .cm-3d-share-icon {
-  background-color: var(--primary-dark);
 }
 
-/* QR button: borderless, transparent background (icon-only look). */
-#generateQrBtn.cm-3d-copy-btn,
-#generateQrBtn.cm-3d-copy-btn:hover {
-  border: none;
-  background: transparent;
-}
-
-/* ===== 3D viewer QR modal ===== */
-.cm-qr-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 5200;
-  display: grid;
-  place-items: center;
-}
-.cm-qr-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-}
-.cm-qr-panel {
+/* Split button: copy on the left, the guest-link menu on the chevron. */
+.cm-3d-split {
   position: relative;
-  z-index: 1;
-  width: min(320px, calc(100vw - 32px));
-  background: var(--panel, #fff);
-  border-radius: 16px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
-  padding: 18px;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
+  min-width: 0;
+  border-radius: 10px;
 }
-.cm-qr-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
+.cm-3d-split > #copy3dLinkBtn {
+  flex: 1 1 auto;
+  border-radius: 10px 0 0 10px;
 }
-.cm-qr-title {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--ink, #1f2937);
+.cm-3d-split > .cm-3d-split-toggle {
+  flex: 0 0 32px;
+  border-left: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 0 10px 10px 0;
 }
-.cm-qr-close {
-  border: none;
-  background: none;
-  cursor: pointer;
-  font-size: 1.05rem;
-  color: var(--muted, #6b7280);
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
+.cm-3d-split-toggle > i { font-size: 11px; }
+/* Keeps the focus ring of one half above the other. */
+.cm-3d-split > .cm-3d-btn:focus-visible { z-index: 1; position: relative; }
+/* The row is pinned to the panel bottom, and the panel clips: open upwards. */
+.cm-3d-split-menu {
+  top: auto;
+  bottom: calc(100% + 8px);
+  min-width: 190px;
 }
-.cm-qr-close:hover { background: var(--line-soft, #f1f5f9); color: var(--ink, #1f2937); }
-.cm-qr-code {
-  display: grid;
-  place-items: center;
-  padding: 10px;
-  background: #fff;
-  border: 1px solid var(--line, #e5e7eb);
-  border-radius: 12px;
-}
-.cm-qr-code img,
-.cm-qr-code canvas { display: block; }
-.cm-qr-url {
-  margin: 0;
-  width: 100%;
-  font-size: 0.72rem;
-  color: var(--muted, #6b7280);
-  word-break: break-all;
-  text-align: center;
-  line-height: 1.4;
-}
-.cm-qr-download { width: 100%; }
 
 /* ============ back-to-list (mobile only) ============ */
 .back-to-list {

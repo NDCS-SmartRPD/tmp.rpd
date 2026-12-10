@@ -197,17 +197,10 @@ export const PAGE_TOURS = {
     },
     {
       title: "Share the 3D link",
-      text: "The 3D link row gives you a viewer URL for the case. Copy it with the copy button, or open it with the export button — the case ID in it is encrypted, and the viewer needs no sign-in.",
+      text: "Open 3D opens the case in the 3D Viewer, and the copy button copies a read-only guest link that needs no sign-in. The arrow beside it opens Manage guest links, with the link's QR code, its expiry and how to revoke it. About in the menu replays this tour whenever you want it.",
       selector: "#view3dLinkRow",
       optional: true,
       topic: "share-3d-link",
-    },
-    {
-      title: "Or scan it on a phone",
-      text: "The QR button turns that same link into a code, so a phone or tablet can open the 3D Viewer by scanning it. About in the menu replays this tour whenever you want it.",
-      selector: "#generateQrBtn",
-      optional: true,
-      topic: "qr-code",
     },
   ],
 
