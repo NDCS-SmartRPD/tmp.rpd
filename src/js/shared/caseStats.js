@@ -73,6 +73,18 @@ export function caseOwner(caseObj) {
   return caseObj?.assigned_to || caseObj?.username || "";
 }
 
+// Everyone who owns one of these cases, A-Z. Names differing only in case are one
+// person, as in isOwnedBy(); `value` is the lowercased name, `label` as first seen.
+export function listCaseOwners(cases) {
+  const owners = new Map();
+  for (const c of cases || []) {
+    const label = String(caseOwner(c)).trim();
+    const value = label.toLowerCase();
+    if (value && !owners.has(value)) owners.set(value, { value, label });
+  }
+  return [...owners.values()].sort((a, b) => a.value.localeCompare(b.value));
+}
+
 export function isOwnedBy(caseObj, username) {
   return !!username && caseOwner(caseObj).toLowerCase() === String(username).toLowerCase();
 }

@@ -51,12 +51,13 @@
             <!-- Desktop search. The mode picker chooses what to search by; only
                  the matching control is shown (the others are cleared so they
                  don't keep filtering). Wired in caseManagement.js:
-                 #searchCaseInput (name), #dateFilterInput (date),
-                 #filter-status (status). Hidden on phone, where the magnifier
+                 #searchCaseInput (name), #filter-owner (owner),
+                 #dateFilterInput (date), #filter-status (status). Hidden on phone, where the magnifier
                  button below reveals #mobileSearchBar instead. -->
             <div class="cm-header-search cm-desktop-only">
               <select id="searchMode" class="cm-search-mode" aria-label="Search by">
                 <option value="name">Name</option>
+                <option value="owner">Owner</option>
                 <option value="date">Date</option>
                 <option value="status">Status</option>
               </select>
@@ -70,6 +71,16 @@
                 aria-label="Search cases by name"
                 autocomplete="off"
               />
+              <!-- Filled by refreshOwnerOptions() in caseManagement.js. -->
+              <select
+                id="filter-owner"
+                class="cm-header-search-input cm-header-search-select"
+                aria-label="Filter cases by owner"
+                autocomplete="off"
+                hidden
+              >
+                <option value="">All owners</option>
+              </select>
               <input
                 type="date"
                 id="dateFilterInput"
@@ -97,6 +108,16 @@
                 <option value="delivered">Delivered</option>
                 <option value="completed">Completed</option>
               </select>
+              <button
+                type="button"
+                id="searchClearBtn"
+                class="cm-search-clear"
+                title="Clear search"
+                aria-label="Clear search"
+                hidden
+              >
+                <i class="fa fa-xmark" aria-hidden="true"></i>
+              </button>
               <span id="searchResultCount" class="cm-search-count" hidden></span>
             </div>
             <!-- Phone-only. The filter toolbar is hidden at this width, so search

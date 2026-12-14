@@ -1,5 +1,6 @@
 import { lol } from "../shared/crypt.js";
 import { logoutSession } from '../shared/session.js';
+import { isOwnedBy, listCaseOwners } from "../shared/caseStats.js";
 import { initGuestLinkMenu, refreshCaseShareControls } from '../shared/caseShareControls.js';
 import { getAppBasePath } from "../shared/pageContext.js";
 import { buildThreeDViewerUrl, createSharedThreeDViewerUrl } from "../shared/caseLinks.js";
@@ -1687,12 +1688,14 @@ function applyClientFilters() {
   updateAdminFilterCounts();
   // Grey the date/status controls while they hold no real selection.
   syncSearchPlaceholderState();
+  syncSearchClearButton();
 
   const q = (mobileSearch?.value || searchInput?.value || "").trim().toLowerCase();
   const dateRange = readDateRange();
   const todayFlag = !!todayOnly?.checked;
   const todayYmd = calIsoFromDate(new Date());
   const username = getLoggedInUser()?.username;
+  const owner = selectedOwnerFilter();
 
   const base = currentCases.filter((item) => {
     if (!isCaseInCurrentView(item)) return false;
@@ -1703,46 +1706,126 @@ function applyClientFilters() {
     const createdYmd = caseCreatedYmd(item);
     const matchDate = matchesDateFilter(createdYmd, dateRange);
     const matchToday = !todayFlag || createdYmd === todayYmd;
+    const matchOwner = !owner || isOwnedBy(item, owner);
 
-    return matchName && matchDate && matchToday && matchesCaseListFilter(linkedFilter, item, username);
+    return matchName && matchDate && matchToday && matchOwner && matchesCaseListFilter(linkedFilter, item, username);
   });
 
   populateTable(base);
 }
 
+// The owner picked in the search bar, lowercased; "" (All owners) when it isn't
+// filtering.
+function selectedOwnerFilter() {
+  return document.getElementById("filter-owner")?.value || "";
+}
+
+// Owners arrive as rows load their details, so the list is rebuilt each time it's
+// about to open rather than as they land, which would disturb an open dropdown.
+// The current pick is kept even when no case in this view has that owner.
+function refreshOwnerOptions() {
+  const sel = document.getElementById("filter-owner");
+  if (!sel) return;
+  const picked = sel.selectedOptions[0];
+  const owners = listCaseOwners(currentCases.filter(isCaseInCurrentView));
+  if (picked?.value && !owners.some((o) => o.value === picked.value)) {
+    owners.unshift({ value: picked.value, label: picked.textContent });
+  }
+  const value = picked?.value || "";
+  sel.replaceChildren(new Option("All owners", ""), ...owners.map((o) => new Option(o.label, o.value)));
+  sel.value = value;
+}
+
+// Each search mode's control and its "not filtering" value.
+const SEARCH_MODE_CONTROLS = [
+  ["name", "searchCaseInput", ""],
+  ["owner", "filter-owner", ""],
+  ["date", "dateFilterInput", ""],
+  ["status", "filter-status", "all"],
+];
+
+// The search bar's mode picker (#searchMode on the user case list: Name, Owner,
+// Date, Status; #filterMode on the admin one: Name, Owner, Status). Shows the
+// chosen mode's control and clears the others, so a stale value can't keep
+// filtering after a switch. Only the modes the picker offers are touched: the
+// admin page's date filter is a separate chip, not a mode.
+function updateSearchModeUI(picker) {
+  const offered = new Set([...picker.options].map((o) => o.value));
+  for (const [mode, id, blank] of SEARCH_MODE_CONTROLS) {
+    const control = offered.has(mode) && document.getElementById(id);
+    if (!control) continue;
+    control.hidden = mode !== picker.value;
+    if (control.hidden) control.value = blank;
+  }
+  applyClientFilters();
+}
+
+// The search bar's visible control with its "not filtering" value: the one the
+// mode picker shows. Only controls inside the bar count; the admin page's date
+// filter is a chip of its own, with its own ✕.
+function visibleSearchControl() {
+  const bar = document.getElementById("searchClearBtn")?.closest(".cm-header-search");
+  for (const [, id, blank] of SEARCH_MODE_CONTROLS) {
+    const control = document.getElementById(id);
+    if (control && !control.hidden && bar?.contains(control)) return { control, blank };
+  }
+  return null;
+}
+
+// The bar's ✕: shown while its control holds a search, so a status or owner pick
+// can be dropped without opening the list again for "All".
+function syncSearchClearButton() {
+  const btn = document.getElementById("searchClearBtn");
+  if (!btn) return;
+  const shown = visibleSearchControl();
+  btn.hidden = !shown || shown.control.value === shown.blank;
+}
+
+// Clears the bar's control and keeps the mode, then hands focus back to it (the
+// ✕ itself disappears).
+function clearSearchBar() {
+  const shown = visibleSearchControl();
+  if (!shown) return;
+  shown.control.value = shown.blank;
+  applyClientFilters();
+  shown.control.focus();
+}
+
 // Admin toolbar badges: how many cases each active filter matches ON ITS OWN
-// (within the current active/deleted view), shown beside that filter only while
-// it's on. The table itself still shows the overlap of every active filter.
+// (within the current active/deleted view), shown on that filter's corner only
+// while it's on. The table itself still shows the overlap of every active filter.
 // No-op on the user case list, which has no such badges.
 function updateAdminFilterCounts() {
   const todayEl = document.getElementById("todayFilterCount");
   const dateEl = document.getElementById("dateFilterCount");
-  const statusEl = document.getElementById("statusFilterCount");
-  if (!todayEl && !dateEl && !statusEl) return;
+  const filterByEl = document.getElementById("filterByCount");
+  if (!todayEl && !dateEl && !filterByEl) return;
 
   const todayOn = !!document.getElementById("todayOnly")?.checked;
   const dateRange = readDateRange();
   const dateOn = !!(dateRange.from || dateRange.to);
   const statusVal = document.getElementById("filter-status")?.value || "all";
   const statusOn = statusVal !== "all";
+  const owner = selectedOwnerFilter();
+  const nameText = (document.getElementById("searchCaseInput")?.value || "").trim().toLowerCase();
 
   const todayYmd = calIsoFromDate(new Date());
   let today = 0;
   let date = 0;
-  let status = 0;
+  let filterBy = 0; // name, owner or status: only one of them is ever on
   for (const item of currentCases) {
     if (!isCaseInCurrentView(item)) continue;
     const ymd = caseCreatedYmd(item);
     if (todayOn && ymd === todayYmd) today += 1;
     if (dateOn && matchesDateFilter(ymd, dateRange)) date += 1;
-    if (statusOn && apiStatusToValue(item.new_status) === statusVal) status += 1;
+    if (statusOn && apiStatusToValue(item.new_status) === statusVal) filterBy += 1;
+    if (owner && isOwnedBy(item, owner)) filterBy += 1;
+    if (nameText && (item.case_id || "").toLowerCase().includes(nameText)) filterBy += 1;
   }
 
   const plural = (n) => `${n} ${n === 1 ? "case" : "cases"}`;
   const setBadge = (el, on, n, what) => {
     if (!el) return;
-    // The whole chip darkens while its filter is on, like "Filter Created Today".
-    el.closest(".cm-chip")?.classList.toggle("is-active", on);
     el.hidden = !on;
     el.textContent = on ? String(n) : "";
     if (on) el.title = `${plural(n)} ${what}`;
@@ -1750,7 +1833,9 @@ function updateAdminFilterCounts() {
   };
   setBadge(todayEl, todayOn, today, "created today");
   setBadge(dateEl, dateOn, date, "created in this date range");
-  setBadge(statusEl, statusOn, status, "with this status");
+  const filterByWhat =
+    (nameText && "with a matching name") || (owner && "with this owner") || "with this status";
+  setBadge(filterByEl, !!(nameText || owner || statusOn), filterBy, filterByWhat);
 }
 
 // The bar naming a dashboard filter, above the table at every width (the stat
@@ -1847,6 +1932,8 @@ function syncSearchPlaceholderState() {
   if (dateInput) dateInput.classList.toggle("is-empty", !dateInput.value);
   const statusSel = document.getElementById("filter-status");
   if (statusSel) statusSel.classList.toggle("is-empty", statusSel.value === "all");
+  const ownerSel = document.getElementById("filter-owner");
+  if (ownerSel) ownerSel.classList.toggle("is-empty", !ownerSel.value);
 }
 
 // "N found" badge while any search is active — the date and status searches
@@ -1858,7 +1945,7 @@ function updateSearchResultCount(count) {
   const mobileQ = (document.getElementById("mobileSearchInput")?.value || "").trim();
   const dateV = document.getElementById("dateFilterInput")?.value || "";
   const statusV = document.getElementById("filter-status")?.value || "all";
-  const searchActive = !!(nameQ || mobileQ || dateV || statusV !== "all");
+  const searchActive = !!(nameQ || mobileQ || selectedOwnerFilter() || dateV || statusV !== "all");
   el.hidden = !searchActive;
   // Compact corner badge: show just the match count (99+ when it overflows).
   el.textContent = searchActive ? (count > 99 ? "99+" : String(count)) : "";
@@ -1866,29 +1953,6 @@ function updateSearchResultCount(count) {
     "title",
     `${count} ${count === 1 ? "case" : "cases"} found`
   );
-}
-
-// Shows only the chosen mode's input and clears the other two, so a stale value
-// can't keep filtering after a mode switch.
-function updateSearchModeUI() {
-  const mode = document.getElementById("searchMode")?.value || "name";
-  const nameInput = document.getElementById("searchCaseInput");
-  const dateInput = document.getElementById("dateFilterInput");
-  const statusSel = document.getElementById("filter-status");
-
-  if (nameInput) {
-    nameInput.hidden = mode !== "name";
-    if (mode !== "name") nameInput.value = "";
-  }
-  if (dateInput) {
-    dateInput.hidden = mode !== "date";
-    if (mode !== "date") dateInput.value = "";
-  }
-  if (statusSel) {
-    statusSel.hidden = mode !== "status";
-    if (mode !== "status") statusSel.value = "all";
-  }
-  applyClientFilters();
 }
 
 // In-list due-date edit via the themed calendar. Commits through
@@ -2876,9 +2940,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (e.key === "Escape" || e.key === "Esc") e.preventDefault();
     });
 
-    // Header search mode picker (Name / Date / Status). Switching modes swaps
-    // the visible control and re-applies filters.
-    document.getElementById("searchMode")?.addEventListener("change", updateSearchModeUI);
+    // Search bar mode picker (user page #searchMode, admin page #filterMode).
+    // Switching modes swaps the visible control and re-applies filters.
+    for (const id of ["searchMode", "filterMode"]) {
+      document.getElementById(id)?.addEventListener("change", (e) => updateSearchModeUI(e.currentTarget));
+    }
 
     // Stage filters: clicking a card filters to it, clicking again (or "All
     // Cases") clears.
@@ -2977,6 +3043,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     const filterSel = document.getElementById("filter-status");
 if (filterSel) filterSel.addEventListener("change", () => applyClientFilters());
 
+    document.getElementById("searchClearBtn")?.addEventListener("click", clearSearchBar);
+
+    // Owner dropdown, on both pages: its list is rebuilt as it opens.
+    const ownerSel = document.getElementById("filter-owner");
+    ownerSel?.addEventListener("change", applyClientFilters);
+    ownerSel?.addEventListener("pointerdown", refreshOwnerOptions);
+    ownerSel?.addEventListener("focus", refreshOwnerOptions);
 
     // Clicking the active header flips direction. Re-renders go through
     // applyClientFilters so the active filters survive a sort.
@@ -3769,10 +3842,10 @@ function scheduleEnrichRetry(caseObj) {
 }
 
 // Patches just this row's cells — NOT populateTable(), which would re-sort under
-// the user. An active status filter is the exception and re-filters properly.
+// the user. An active status or owner filter is the exception and re-filters properly.
 function patchRowInPlace(caseObj) {
   const sel = document.getElementById("filter-status");
-  if (sel && sel.value !== "all") {
+  if ((sel && sel.value !== "all") || selectedOwnerFilter()) {
     applyClientFilters();
     return;
   }

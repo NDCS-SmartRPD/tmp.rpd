@@ -692,7 +692,8 @@ button {
   opacity: 0.6;
 }
 
-.cm-date-clear {
+.cm-date-clear,
+.cm-search-clear {
   width: 18px;
   height: 18px;
   border-radius: 4px;
@@ -702,7 +703,11 @@ button {
   color: var(--muted);
   font-size: 11px;
 }
-.cm-date-clear:hover { background: var(--line); color: var(--ink); }
+.cm-date-clear:hover,
+.cm-search-clear:hover { background: var(--line); color: var(--ink); }
+/* The search bar's ✕ (#searchClearBtn), shown only while it has something to clear. */
+.cm-search-clear { flex: 0 0 auto; }
+.cm-search-clear[hidden] { display: none; }
 
 .cm-count {
   min-width: 22px;
@@ -2619,20 +2624,16 @@ body.is-admin .cm-admin-stats:not([hidden]) {
   }
 }
 
-/* ============ Admin toolbar: "Filter Created Today" toggle + case-name search ============ */
-/* "Filter Created Today" is a toggle chip: it reads like the other filter chips
-   but darkens (like the old "All Cases" chip) when active. */
+/* ============ Admin toolbar: "Filter Created Today" toggle ============ */
+/* "Filter Created Today" is a toggle chip: it reads like the other filter chips,
+   and its corner .cm-search-count shows when it is on. */
 .cm-chip-toggle {
   cursor: pointer;
   user-select: none;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease;
 }
 .cm-chip-toggle:hover { background: #e9eef5; }
 .cm-toggle-input { position: absolute; opacity: 0; width: 0; height: 0; }
-.cm-chip-toggle:has(.cm-toggle-input:checked) {
-  background: #0f172a;
-  color: #fff;
-}
 /* Keyboard focus ring on the (visually hidden) checkbox. */
 .cm-chip-toggle:has(.cm-toggle-input:focus-visible) {
   box-shadow: 0 0 0 2px var(--primary, #3bae95);
@@ -2641,81 +2642,74 @@ body.is-admin .cm-admin-stats:not([hidden]) {
 /* ============ Admin case-list filter bar (.cm-case-filter-bar) ============ */
 /* Scoped to the admin case list; the user/machine admin pages share .cm-chip. */
 
-/* Slightly smaller text across the bar. */
-.cm-case-filter-bar .cm-chip { font-size: 12px; }
-.cm-case-filter-bar .cm-chip i { font-size: 12px; }
-.cm-case-filter-bar .cm-chip-filter label { font-size: 11px; }
-.cm-case-filter-bar .cm-date-input,
-.cm-case-filter-bar .cm-filter-select,
-.cm-case-filter-bar .cm-search-input { font-size: 12px; }
+/* The row sits on the same columns as the stat cards above it, so their edges line
+   up: Created Today | Search by Date | Filter by + refresh. Keep the column counts
+   and gaps in step with .cm-admin-stats. Phones hide the row (.cm-toolbar). */
+@media (min-width: 641px) {
+  .cm-case-filter-bar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .cm-case-filter-bar > .cm-date-chip { grid-column: span 2; }
+  /* Filter by and refresh share one cell; the margin is refresh's 40px + a gap. */
+  .cm-case-filter-bar > .cm-header-search { grid-area: 1 / 4 / auto / -1; margin-right: 48px; }
+  .cm-case-filter-bar > .cm-icon-btn { grid-area: 1 / -2; justify-self: end; }
+}
+/* Too narrow for one line (the longest status plus the bar's ✕ need ~1366px):
+   Filter by and refresh take a second one. */
+@media (min-width: 641px) and (max-width: 1365px) {
+  .cm-case-filter-bar { row-gap: 10px; }
+  .cm-case-filter-bar > .cm-chip-toggle { grid-column: span 2; }
+  .cm-case-filter-bar > .cm-date-chip { grid-column: span 3; }
+  .cm-case-filter-bar > .cm-header-search { grid-area: 2 / 1 / auto / -1; }
+  .cm-case-filter-bar > .cm-icon-btn { grid-row: 2; }
+}
+@media (min-width: 641px) and (max-width: 1100px) {
+  .cm-case-filter-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; }
+  .cm-case-filter-bar > .cm-chip-toggle { grid-column: span 1; }
+  .cm-case-filter-bar > .cm-date-chip { grid-column: span 2; }
+}
+@media (min-width: 641px) and (max-width: 780px) {
+  .cm-case-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cm-case-filter-bar > .cm-date-chip { grid-column: span 1; }
+}
 
-/* "Search by Date" From → To: compact text fields (themed calendar pickers)
-   with a centred From / To placeholder, sized to fit "04 Dec 2026". */
-.cm-date-range-input { width: 84px; flex: 0 1 auto; text-align: center; }
+/* One look for all four boxes. */
+.cm-case-filter-bar > .cm-chip,
+.cm-case-filter-bar > .cm-header-search,
+.cm-case-filter-bar > .cm-icon-btn {
+  height: 40px;
+  min-width: 0;
+  max-width: none;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 16px -10px rgba(15, 23, 42, 0.2);
+}
+.cm-case-filter-bar > .cm-chip,
+.cm-case-filter-bar > .cm-header-search { padding: 0 10px 0 12px; gap: 6px; }
+.cm-case-filter-bar > .cm-chip { position: relative; /* anchor for the corner .cm-search-count */ }
+.cm-case-filter-bar > .cm-chip > i,
+.cm-case-filter-bar > .cm-header-search > i { font-size: 12px; color: var(--ink-soft); }
+.cm-case-filter-bar label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.cm-case-filter-bar .cm-date-input,
+.cm-case-filter-bar .cm-header-search-input { font-size: 12px; }
+
+/* "Search by Date" From → To: text fields (themed calendar pickers) sharing the
+   space after the label, never narrower than "04 Dec 2026". */
+.cm-date-chip > label { overflow: hidden; text-overflow: ellipsis; }
+.cm-date-range-input { width: 76px; min-width: 76px; flex: 1 0 76px; text-align: center; }
 .cm-date-range-input::placeholder { color: var(--muted); font-weight: 500; }
 .cm-date-sep { color: var(--muted); font-size: 11px; flex: 0 0 auto; }
 
-/* Active filter = dark chip, matching "Filter Created Today" when checked.
-   caseManagement.js (updateAdminFilterCounts) sets .is-active while the
-   filter holds a value. */
-.cm-case-filter-bar .cm-chip-filter.is-active {
-  background: #0f172a;
-  border-color: #0f172a;
-  color: #fff;
-}
-.cm-case-filter-bar .cm-chip-filter.is-active label,
-.cm-case-filter-bar .cm-chip-filter.is-active .cm-date-input,
-.cm-case-filter-bar .cm-chip-filter.is-active .cm-filter-select { color: #fff; }
-/* Keep the opened status list readable (the closed select is white-on-dark). */
-.cm-case-filter-bar .cm-chip-filter.is-active .cm-filter-select option {
-  color: var(--ink);
-  background: #fff;
-}
-.cm-case-filter-bar .cm-chip-filter.is-active .cm-date-input::placeholder { color: rgba(255, 255, 255, 0.55); }
-.cm-case-filter-bar .cm-chip-filter.is-active .cm-date-sep,
-.cm-case-filter-bar .cm-chip-filter.is-active .cm-date-clear { color: rgba(255, 255, 255, 0.7); }
-.cm-case-filter-bar .cm-chip-filter.is-active .cm-date-clear:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
-}
-
-/* Per-filter match count: a small circle right of the filter (reuses .cm-count).
-   Shown only while that filter is on; the [hidden] rule is needed because
-   .cm-count's display:inline-flex would otherwise override the attribute. */
-.cm-filter-count {
-  flex: 0 0 auto;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  font-size: 10px;
-}
-.cm-filter-count[hidden] { display: none; }
-
-/* Case-name search chip: input styled to match the date/select controls. */
-.cm-chip-search { flex: 1 1 220px; justify-content: flex-start; min-width: 160px; }
-.cm-search-input {
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink);
-  font-family: inherit;
-  padding: 2px 4px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.cm-search-input::placeholder { color: var(--muted); font-weight: 500; }
-
-.cm-visually-hidden {
-  position: absolute;
-  width: 1px; height: 1px;
-  padding: 0; margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
+/* Status is picked from a list, not typed, so it drops the lens; that also leaves
+   room for the longest status. */
+.cm-case-filter-bar .cm-header-search:has(.cm-header-search-select:not([hidden])) > .fa-magnifying-glass { display: none; }
 
 /* ============ header search (beside the notification bell) ============ */
 /* Desktop-only search box with a leading lens icon. On phone the magnifier
@@ -2775,7 +2769,8 @@ body.is-admin .cm-admin-stats:not([hidden]) {
   min-width: 0;
 }
 .cm-header-search-input::placeholder { color: var(--muted); }
-.cm-header-search-input::-webkit-search-cancel-button { cursor: pointer; }
+/* #searchClearBtn is the bar's one ✕, for every mode, so the name box drops its own. */
+.cm-header-search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .cm-header-search-select,
 .cm-header-search-date { cursor: pointer; }
 .cm-header-search-input[hidden] { display: none; }
@@ -2787,9 +2782,12 @@ body.is-admin .cm-admin-stats:not([hidden]) {
 .cm-header-search-select.is-empty { color: var(--muted); }
 /* Keep the dropdown list itself readable while the closed select reads muted. */
 .cm-header-search-select option { color: var(--ink); }
+/* The owner list grows as rows load, so the dropdown takes the bar's spare width
+   instead of the longest name's; the bar then never jumps as it fills. */
+.cm-header-search #filter-owner { flex: 1 1 0; width: 0; text-overflow: ellipsis; }
 
-/* Match-count badge — a red circle on the search bar's top-right corner,
-   shown only while a search is active. */
+/* Match-count badge — a red circle on the top-right corner of the search bar, or
+   of an admin filter chip, shown only while that search or filter is active. */
 .cm-search-count {
   position: absolute;
   top: -7px;
@@ -2986,6 +2984,11 @@ body.is-admin .cm-admin-stats:not([hidden]) {
 /* Keep [hidden] winning over the inline-flex above (admin-only buttons ship
    hidden and are revealed by appSidebar.js for admins). */
 .au-topbar .cm-bell[hidden] { display: none; }
+/* …and keep the phone-only magnifier off wider screens, where the bar it opens
+   is hidden and the filter row does the searching. */
+@media (min-width: 641px) {
+  .au-topbar .cm-mobile-only { display: none; }
+}
 
 /* Back to Cases button on the teal bar → outlined white. */
 .au-topbar .cm-btn-secondary {

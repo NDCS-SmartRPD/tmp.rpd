@@ -71,7 +71,7 @@ export const PAGE_TOURS = {
     },
     {
       title: "Find a case",
-      text: "Search by name, date or status — pick which with the selector beside the box. The refresh button next to it re-fetches the list when a case you expect is missing.",
+      text: "Search by name, owner, date or status — pick which with the selector beside the box. The refresh button next to it re-fetches the list when a case you expect is missing.",
       selector: "#searchCaseInput",
       topic: "find-case",
     },
@@ -536,7 +536,7 @@ export const PAGE_TOURS = {
     },
     {
       title: "Find a case",
-      text: "Search by name, date or status, exactly as on your own case list.",
+      text: "Pick Name, Owner or Status under Filter by, then type or choose what to look for. The date filters beside it narrow the same list.",
       selector: "#searchCaseInput",
       optional: true,
       topic: "find-case",

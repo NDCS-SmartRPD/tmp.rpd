@@ -9,6 +9,8 @@ import {
   createdWithin,
   designState,
   designStatusCounts,
+  isOwnedBy,
+  listCaseOwners,
   needsAction,
   recentCases,
   slotLabel,
@@ -190,4 +192,28 @@ test("recentCases is newest first and puts undated cases last", () => {
     5
   );
   expect(list.map((c) => c.case_id)).toEqual(["new", "old", "none"]);
+});
+
+describe("listCaseOwners", () => {
+  test("lists each owner once, A-Z, ignoring case, as isOwnedBy matches them", () => {
+    const cases = [
+      { username: "carol" },
+      { username: "Bob" },
+      { username: "bob" },
+      { assigned_to: "alice", username: "carol" },
+      { username: "  " },
+      {},
+    ];
+    const owners = listCaseOwners(cases);
+    expect(owners).toEqual([
+      { value: "alice", label: "alice" },
+      { value: "bob", label: "Bob" },
+      { value: "carol", label: "carol" },
+    ]);
+    for (const { value } of owners) expect(cases.some((c) => isOwnedBy(c, value))).toBe(true);
+  });
+
+  test("copes with no cases", () => {
+    expect(listCaseOwners(undefined)).toEqual([]);
+  });
 });

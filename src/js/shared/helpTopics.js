@@ -77,10 +77,10 @@ const STATUS_PILL = [".cm-row.is-active .cm-td-status .cm-pill", ".cm-td-status 
 const IN_DETAIL = { follows: true };
 const IN_CASE_MENU = { reveal: CASE_MENU, follows: true };
 
-// Whichever search control the Name/Date/Status picker shows; on a phone, the
-// bar the header's magnifier toggles.
+// Whichever search control the Name/Owner/Date/Status picker shows; on a phone,
+// the bar the header's magnifier toggles.
 const SEARCH_BOX = {
-  selector: ["#searchCaseInput", "#dateFilterInput", "#filter-status", "#mobileSearchInput"],
+  selector: ["#searchCaseInput", "#filter-owner", "#dateFilterInput", "#filter-status", "#mobileSearchInput"],
   reveal: "#mobileSearchBtn",
   dismiss: "#mobileSearchBtn",
 };
@@ -362,12 +362,12 @@ export const HELP_TOPICS = [
     id: "find-case",
     title: "Search for a case",
     page: "case_list",
-    keywords: ["search", "find", "look", "locate", "filter", "case", "name", "date", "status"],
+    keywords: ["search", "find", "look", "locate", "filter", "case", "name", "owner", "date", "status"],
     phrases: ["how do i find a case", "how do i search for a case", "where is my case"],
     answer:
-      "The search box in the header searches by name, date or status — pick which with the selector to its left. The count beside it shows how many cases matched.",
+      "The search box in the header searches by name, owner, date or status — pick which with the selector to its left. The count beside it shows how many cases matched.",
     steps: [
-      { text: "Choose Name, Date or Status in the picker beside the search box.", selector: "#searchMode" },
+      { text: "Choose Name, Owner, Date or Status in the picker beside the search box.", selector: "#searchMode" },
       { text: "Type or select what you are looking for.", ...SEARCH_BOX, next: true },
       { text: "Clear the box to show every case again.", ...SEARCH_BOX, next: true },
     ],
