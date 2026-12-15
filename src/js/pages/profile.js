@@ -6,6 +6,7 @@ import { loadCaseFiles } from "../shared/caseFiles.js";
 import { caseStats } from "../shared/caseStats.js";
 import { fetchMyAlerts, loadMyCases } from "../shared/myCases.js";
 import { toast } from "../shared/toast.js";
+import { setupWhatsApp } from "../shared/whatsapp.js";
 import { getCollaborators, initialsFor } from "../shared/userSuggest.js";
 import {
   h,
@@ -106,6 +107,7 @@ function renderCases(user, collaborators, cases, { stale, pending }) {
 
 async function init(user) {
   setupPageChrome(user);
+  void setupWhatsApp(document.getElementById('pfWhatsApp'));
   setText("pfInitials", userInitials(user));
   setText("pfName", user.username || "—");
   renderDetails(user);
