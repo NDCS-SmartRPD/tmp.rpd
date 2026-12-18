@@ -1,4 +1,5 @@
 import { apiPost,getLoggedInUser } from './api.js';
+import {noticeDeliveryText} from './whatsappNotice.js';
 
 const call = (action,payload) => apiPost(`whatsapp/${action}`,payload);
 export async function setupWhatsApp(root) {
@@ -54,7 +55,16 @@ export async function setupWhatsApp(root) {
     button('Disconnect WhatsApp',async()=>{await call('revoke');await refresh();});
     notices.append(el('p','Rejecting immediately removes your access to the case and notifies the lab contacts and administrators. Association notices do not approve treatment or transfer responsibility.'));
     for(const notice of await call('notices')) {
-      const row=el('p',`Case ${notice.caseIntID}: ${notice.state==='rejected'?'Rejected': 'No objection recorded'} (${notice.delivery || 'queued'}) `);
+      const row=el('p',`Case ${notice.caseIntID}: ${notice.state==='rejected'?'Rejected': 'No objection recorded'} (${noticeDeliveryText(notice)}) `);
+      if(notice.canResend && notice.state!=='rejected') {
+        const resend=el('button','Resend WhatsApp notice');resend.type='button';
+        resend.addEventListener('click',async()=>{
+          resend.disabled=true;
+          try {await call('notices/resend',{id:notice.id});await refresh();status.textContent='Notice queued again. Delivery normally takes about one minute.';}
+          catch {status.textContent='Could not resend. Refresh and check case access, WhatsApp connection and delivery configuration.';resend.disabled=false;}
+        });
+        row.append(resend);
+      }
       if(notice.state!=='rejected') {
         const reject=el('button','Reject association');
         reject.type='button';

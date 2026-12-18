@@ -25,3 +25,28 @@ test('reject requires an explicit click and sends the notice ID',async()=>{
   await flush();
   expect(apiPost).toHaveBeenCalledWith('whatsapp/notices/reject',{id:'notice'});
 });
+
+test('failed notice offers resend and queues only after a click',async()=>{
+  let retried=false;
+  apiPost.mockImplementation((path)=>{
+    if(path==='whatsapp/notices/resend') {retried=true;return Promise.resolve({ok:true});}
+    return Promise.resolve(path==='whatsapp/notices'?[{id:'failed-notice',caseIntID:5,state:'notified',delivery:retried?'queued':'failed',errorCode:'131030',canResend:!retried}]:{});
+  });
+  await setupWhatsApp(document.getElementById('root'));
+  expect(document.body.textContent).toMatch(/test-recipient list/);
+  expect(apiPost).not.toHaveBeenCalledWith('whatsapp/notices/resend',expect.anything());
+  [...document.querySelectorAll('button')].find(b=>b.textContent==='Resend WhatsApp notice').click();
+  await flush();
+  expect(apiPost).toHaveBeenCalledWith('whatsapp/notices/resend',{id:'failed-notice'});
+  expect([...document.querySelectorAll('button')].some(b=>b.textContent==='Resend WhatsApp notice')).toBe(false);
+  expect(document.querySelector('[role=status]').textContent).toMatch(/queued again/);
+});
+
+test('rejected or uncertain notices never offer resend',async()=>{
+  apiPost.mockImplementation(path=>Promise.resolve(path==='whatsapp/notices'?[
+    {id:'rejected',caseIntID:5,state:'rejected',delivery:'failed',canResend:true},
+    {id:'unknown',caseIntID:6,state:'notified',delivery:'unknown',canResend:false}
+  ]:{}));
+  await setupWhatsApp(document.getElementById('root'));
+  expect([...document.querySelectorAll('button')].some(b=>b.textContent==='Resend WhatsApp notice')).toBe(false);
+});

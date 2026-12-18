@@ -108,3 +108,10 @@ These operations use current case membership, not caller-supplied professional t
 - Run `npm test` in the API repo; web `npm test`, `npm run lint`, `npm run build`; browser fixture `node docs/whatsapp-smoke.cjs` (mock backend).
 
 Before production, test the SQL triggers and transactional rollback with your actual MySQL schema, validate Meta templates/eligibility and the configured test number, and confirm operational monitoring for unknown/stale sends. No live service or database claim is established by the mocked tests alone.
+# Resending failed association notices
+
+Case owners/co-owners can select a recipient in the WhatsApp association notice dialog and click **Resend WhatsApp notice**. Recipients can also retry their own failed notice from Profile → WhatsApp notifications. Fix the displayed cause first (for example, an expired token or an unverified Meta test recipient).
+
+The API checks current case membership, recipient consent/connection and notice state in a transaction. Only explicitly recognized Meta rejection errors with no provider message ID or delivery receipt can be requeued. Rejected associations, queued/sending/sent messages, delivery failures after acceptance and ambiguous outcomes cannot be resent through this action. Repeated clicks do not create additional outbox rows. No database migration is required.
+
+Endpoints: authenticated POST `whatsapp/notices/case` with `{caseIntID}` lists owner/co-owner delivery states; POST `whatsapp/notices/resend` with `{id}` requeues an eligible notice. Profile `whatsapp/notices` includes `errorCode` and `canResend`.
