@@ -1,7 +1,7 @@
 import {apiPost,callerIdentity,API_BASE,getLoggedInUser} from '../shared/api.js';
 
-document.addEventListener('click',async event=>{
- if(!event.target.closest('[data-whatsapp-workflow]')) return;
+document.querySelectorAll('[data-whatsapp-workflow]').forEach(trigger=>{
+ trigger.addEventListener('click',async()=>{
  const caseIntID=Number(window.selectedCaseId);
  if(!Number.isSafeInteger(caseIntID)||caseIntID<1) return;
  const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text||'';return node;};
@@ -48,4 +48,5 @@ document.addEventListener('click',async event=>{
   }
  }
  try {await render();}catch {message.textContent='Workflow unavailable. Check deployment or your case access.';}
+ });
 });

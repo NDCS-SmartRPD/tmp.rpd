@@ -1,9 +1,8 @@
 import { apiPost, callerIdentity } from '../shared/api.js';
 import { API_BASE } from '../shared/api.js';
 
-document.addEventListener('click',async event=>{
-  const trigger=event.target.closest('[data-whatsapp-notice]');
-  if(!trigger) return;
+document.querySelectorAll('[data-whatsapp-notice]').forEach(trigger=>{
+ trigger.addEventListener('click',async()=>{
   const caseIntID=Number(window.selectedCaseId);
   if(!Number.isSafeInteger(caseIntID) || caseIntID<1) return;
   const dialog=document.createElement('dialog');
@@ -44,4 +43,5 @@ document.addEventListener('click',async event=>{
       status.textContent='Notice recorded. Delivery requires the WhatsApp service to be enabled.';
     } catch {status.textContent='Notice could not be queued. Check service configuration, case ownership, and recipient connection.';send.disabled=false;}
   });
+ });
 });
