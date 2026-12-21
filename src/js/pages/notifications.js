@@ -1,3 +1,4 @@
+import { isWorkflowAlert, visibleAlert, escapeAlertText } from '../shared/workflowAlert.js';
 import { logApi } from "../shared/apiLog.js";
 import { API_BASE, MACHINE_ID } from "../shared/api.js";
 (function () {
@@ -66,7 +67,7 @@ import { API_BASE, MACHINE_ID } from "../shared/api.js";
         const list2 = await aRes2.json();
         if (Array.isArray(list2)) {
           for (const a of list2) {
-            const belongsToCurrentCase = !a.case_int_id || caseIDSet2.has(String(a.case_int_id));
+            const belongsToCurrentCase = visibleAlert(a, caseIDSet2);
             if (belongsToCurrentCase && Number(a.read_status) !== 1) unreadCount += 1;
           }
         }
@@ -167,7 +168,7 @@ import { API_BASE, MACHINE_ID } from "../shared/api.js";
         const list = await aRes.json();
         if (Array.isArray(list)) {
           list.forEach(a => {
-            if (!a.case_int_id || caseIDSet.has(String(a.case_int_id))) {
+            if (visibleAlert(a, caseIDSet)) {
               a._cid = a.case_int_id;
               allAlerts.push(a);
             }
@@ -180,7 +181,7 @@ import { API_BASE, MACHINE_ID } from "../shared/api.js";
 
       // D. 对缺名字的 case 再兜底查一次（保留你的逻辑）
       const missingIds = [...new Set(
-        uniqueAlerts.filter(a => !caseNameMap[String(a.case_int_id)])
+        uniqueAlerts.filter(a => !isWorkflowAlert(a) && !caseNameMap[String(a.case_int_id)])
                     .map(a => a.case_int_id)
       )];
       await Promise.all(missingIds.map(async cid => {
@@ -228,7 +229,9 @@ import { API_BASE, MACHINE_ID } from "../shared/api.js";
       const msgPart    = a.alert_message ? `, with message “${a.alert_message}”` : "";
       let line;
 
-      if (hasStatus) {
+      if (isWorkflowAlert(a)) {
+        line = escapeAlertText(a.alert_message);
+      } else if (hasStatus) {
         line = `<strong>${a.from_user}</strong> has updated the status of <strong>${caseName}</strong> to <strong>${a.new_status}</strong>${msgPart}`;
       } else {
         line = `<strong>${a.from_user}</strong> has invited you to <strong>${caseName}</strong>${msgPart}`;
