@@ -25,6 +25,7 @@ import {
   geometryToBinaryStl,
   isSupportedMeshFile,
   meshFileKind,
+  meshPickerAccept,
   normalizeJawMeshFile,
   plyBytesToBinaryStl,
 } from "../../viewer3d/meshFileSupport.js";
@@ -3006,11 +3007,12 @@ async function uploadJawThumbnail(jaw) {
 
 // ---- Jaw STL upload and removal ------------------------------------------
 
-// One-shot .stl file picker; the input is removed as soon as a pick lands.
+// One-shot .stl file picker; the input is removed as soon as a pick lands. On iOS a
+// mesh filter is dropped (see meshPickerAccept), or Extra 3D slots 1 & 3 grey out meshes.
 function pickStlFile(onPick, accept = ".stl", multiple = false) {
   const input = document.createElement("input");
   input.type = "file";
-  input.accept = accept;
+  input.accept = meshPickerAccept(accept);
   input.multiple = multiple;
   input.hidden = true;
   document.body.appendChild(input);
@@ -3766,8 +3768,9 @@ async function deleteExtraStl(slotNumber) {
 }
 
 // Upload a user-picked STL into a specific slot (or the next free slot when no
-// target is given), then render it.
-async function uploadExtraStl(files, targetSlot = null, saveWithoutTexture = false) {
+// target is given), then render it. `replace` writes over the slot's saved file (the
+// API's REPLACE INTO): used to bake a texture JPG into a PLY that was saved without it.
+async function uploadExtraStl(files, targetSlot = null, { saveWithoutTexture = false, replace = false } = {}) {
   if (!state.caseIntID) {
     setMessage?.("Open a case before uploading a 3D file.");
     return;
@@ -3789,7 +3792,7 @@ async function uploadExtraStl(files, targetSlot = null, saveWithoutTexture = fal
       setMessage?.(`${slotLabel(targetSlot)} is still uploading.`);
       return;
     }
-    if (preview3DState.occupiedSlots.has(targetSlot)) {
+    if (preview3DState.occupiedSlots.has(targetSlot) && !replace) {
       setMessage?.(`${slotLabel(targetSlot)} already has a file. Delete it first.`);
       return;
     }
@@ -3831,6 +3834,12 @@ async function uploadExtraStl(files, targetSlot = null, saveWithoutTexture = fal
     setMessage?.("No supported 3D file was selected.");
     return;
   }
+  // Writing over a saved file is only worth it when the JPG actually coloured it
+  // (a declined name mismatch leaves it unbaked, and the saved file stands).
+  if (replace && !prepared.baked) {
+    setMessage?.(`No texture was added to ${file.name}.`);
+    return;
+  }
   if (prepared.textureMissing && !saveWithoutTexture) {
     if (!preview3DState.extraGroups[freeSlot]?.pendingFile) {
       try {
@@ -3847,6 +3856,7 @@ async function uploadExtraStl(files, targetSlot = null, saveWithoutTexture = fal
       if (isUpload3dModalOpen()) enterExtraStlStage();
     }
     renderUpload3dList();
+    setMessage?.(`${file.name} isn't saved yet: add ${prepared.textureName} for undercut colours, or continue without them.`);
     return;
   }
   // Draw this slot's row as an inline progress bar, then start the upload.
@@ -3905,7 +3915,7 @@ async function uploadExtraStl(files, targetSlot = null, saveWithoutTexture = fal
       centerRootOnCombinedBounds(preview3DState.modelRoot);
       fitPreviewCamera();
     }
-    setMessage?.(`${file.name} uploaded.`);
+    setMessage?.(replace ? `Undercut colours added to ${file.name}.` : `${file.name} uploaded.`);
   } catch (err) {
     if (err?.name === "AbortError") {
       setMessage?.(`${file.name} upload canceled.`);
@@ -3931,6 +3941,21 @@ function cancelExtraStlUpload(slot) {
 function pickAndUploadExtraStl(slot) {
   const jawSlot = Boolean(EXTRA_SLOT_JAW[slot]);
   pickStlFile((files) => uploadExtraStl(files, slot), jawSlot ? ".stl,.ply,.jpg,.jpeg" : ".stl,.ply", jawSlot);
+}
+
+// A PLY saved without its texture JPG (here or from the case list) gets it later: the saved
+// bytes are baked with the picked JPG and written back over the same slot. The picker opens
+// straight from the click, since iOS only opens one from a user gesture.
+function pickTextureForSavedExtra(slot) {
+  pickStlFile((image) => {
+    const entry = preview3DState.extraGroups[slot];
+    if (!entry?.data) {
+      setMessage?.("That 3D file isn't loaded in the view.");
+      return;
+    }
+    const ply = new File([base64ToArrayBuffer(entry.data)], entry.filename || `slot${slot}.ply`);
+    uploadExtraStl([ply, image], slot, { replace: true });
+  }, ".jpg,.jpeg");
 }
 
 // Toggle ONE uploaded extra STL (clicking its file icon). Each slot has its own group in
@@ -4367,29 +4392,47 @@ function buildUpload3dFileRow(slot, filename) {
   name.title = filename;
   text.appendChild(slotName);
   text.appendChild(name);
-  if (entry?.missingTextureName) {
-    const status = document.createElement("small");
-    status.textContent = `Undercut colours unavailable. Expected ${entry.missingTextureName}.`;
-    text.appendChild(status);
-    if (entry.pendingFile) {
-      const add = document.createElement("button");
-      add.type = "button";
-      add.textContent = "Add texture";
-      add.addEventListener("click", () => pickStlFile(
-        (image) => uploadExtraStl([entry.pendingFile, image], slot), ".jpg,.jpeg"
-      ));
-      const save = document.createElement("button");
-      save.type = "button";
-      save.textContent = "Save without colours";
-      save.addEventListener("click", () => uploadExtraStl(entry.pendingFile, slot, true));
-      text.append(add, save);
-    }
-  }
-
   row.appendChild(icon);
   row.appendChild(xBtn);
   row.appendChild(text);
+  // Spans the whole card under the file line, so its buttons fit side by side.
+  if (entry?.missingTextureName) row.appendChild(buildUpload3dTexturePrompt(slot, entry));
   return row;
+}
+
+// A PLY whose undercut colours live in a texture JPG that wasn't picked with it. Step two
+// of the upload: while the PLY is only previewed (pendingFile), add the JPG or save it
+// without colours; once saved without them, the JPG can still be added at any time.
+function buildUpload3dTexturePrompt(slot, entry) {
+  const box = document.createElement("div");
+  box.className = "upload3d-texture-prompt";
+  const status = document.createElement("small");
+  status.className = "upload3d-texture-status";
+  status.textContent = `Undercut colours unavailable. Expected ${entry.missingTextureName}.`;
+  const actions = document.createElement("div");
+  actions.className = "upload3d-texture-actions";
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "upload3d-texture-btn is-primary";
+  add.textContent = "Add texture JPG";
+  add.addEventListener("click", () => {
+    if (entry.pendingFile) {
+      pickStlFile((image) => uploadExtraStl([entry.pendingFile, image], slot), ".jpg,.jpeg");
+    } else {
+      pickTextureForSavedExtra(slot);
+    }
+  });
+  actions.appendChild(add);
+  if (entry.pendingFile) {
+    const skip = document.createElement("button");
+    skip.type = "button";
+    skip.className = "upload3d-texture-btn";
+    skip.textContent = "Continue without colours";
+    skip.addEventListener("click", () => uploadExtraStl(entry.pendingFile, slot, { saveWithoutTexture: true }));
+    actions.appendChild(skip);
+  }
+  box.append(status, actions);
+  return box;
 }
 
 // An empty, named slot row: slot label + "No file uploaded" and a per-slot

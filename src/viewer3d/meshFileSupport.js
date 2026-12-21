@@ -5,6 +5,19 @@ export const meshFileKind = (filename) => {
 
 export const isSupportedMeshFile = (filename) => meshFileKind(filename) !== null;
 
+// iPadOS 13+ reports itself as a Mac; only its touch points give it away. Chrome and
+// every other iOS browser are WebKit underneath, so they match here too.
+export const isAppleTouchDevice = (nav = globalThis.navigator) => {
+  const ua = nav?.userAgent || "";
+  return /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && nav?.maxTouchPoints > 1);
+};
+
+// iOS Safari's picker drops any accept extension it has no type for and keeps the rest:
+// ".stl,.ply,.jpg,.jpeg" becomes JPEG-only and every mesh is greyed out (WebKit bug 34442).
+// So on iOS a mesh picker carries no filter; the upload checks each file's extension.
+export const meshPickerAccept = (accept, nav = globalThis.navigator) =>
+  isAppleTouchDevice(nav) && /\.(stl|ply)\b/i.test(accept || "") ? "" : accept;
+
 export const binaryStringToArrayBuffer = (value) => {
   const bytes = new Uint8Array(value.length);
   for (let i = 0; i < value.length; i += 1) bytes[i] = value.charCodeAt(i);

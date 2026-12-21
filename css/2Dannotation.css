@@ -1114,6 +1114,85 @@ button.upload3d-row {
   color: var(--rose-700, #c2255c);
 }
 
+/* A PLY whose texture JPG is still missing: status line + add / continue buttons,
+   spanning the whole card under the icon / delete / filename line. */
+.upload3d-texture-prompt {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.upload3d-texture-status {
+  color: #a15c07;
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* Add / continue side by side; on a narrow card the labels wrap inside their buttons.
+   Phones stack them instead (see the 720px rule below). */
+.upload3d-texture-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.upload3d-texture-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  white-space: normal;
+  padding: 3px 8px;
+  border: 1px solid #c3cad4;
+  border-radius: 6px;
+  background: #fff;
+  color: #2b3440;
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+/* Saved without colours: "Add texture JPG" alone keeps its own width (but may shrink). */
+.upload3d-texture-btn:only-child {
+  flex: 0 1 auto;
+}
+
+.upload3d-texture-btn:hover {
+  border-color: #8b95a3;
+  background: #eef1f4;
+}
+
+.upload3d-texture-btn.is-primary {
+  border-color: var(--primary, #3BAE95);
+  background: var(--primary, #3BAE95);
+  color: #fff;
+}
+
+.upload3d-texture-btn.is-primary:hover {
+  filter: brightness(0.94);
+}
+
+/* Phones (this page's 720px breakpoint): add on top, continue below, each full width. */
+@media (max-width: 720px) {
+  .upload3d-texture-actions {
+    flex-direction: column;
+  }
+
+  .upload3d-texture-btn,
+  .upload3d-texture-btn:only-child {
+    flex: none;
+    width: 100%;
+    padding: 6px 8px;
+  }
+}
+
 .upload3d-upload-btn {
   align-self: flex-start;
   display: inline-flex;

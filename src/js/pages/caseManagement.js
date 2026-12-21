@@ -55,9 +55,13 @@ import {
 import {
   canonical3ShapeCompanion,
   classifyPlyHeatmap,
+  prepareMeshUpload,
 } from "../../viewer3d/plyTextureBake.js";
 import {
   isPlyBytes,
+  isSupportedMeshFile,
+  meshFileKind,
+  meshPickerAccept,
   plyBytesToBinaryStl,
 } from "../../viewer3d/meshFileSupport.js";
 
@@ -3992,9 +3996,11 @@ const UPLOAD_KINDS = {
     upload: (files) => uploadCaseReferenceImages(files),
   },
   // No staged batch: an extra 3D file is picked for a named slot and sent right
-  // away, so this kind opens the slots stage instead of the file picker.
+  // away, so this kind opens the slots stage instead of the file picker. Jaw
+  // slots also take the PLY's texture JPG, picked alongside it (as on the 2D page).
   stl: {
-    accept: ".stl",
+    accept: ".stl,.ply",
+    jawAccept: ".stl,.ply,.jpg,.jpeg",
     stage: "slots",
   },
 };
@@ -4036,7 +4042,7 @@ function getUploadChooser() {
             <i class="fa fa-cube" aria-hidden="true"></i>
             <span class="upload-choice-title">Extra 3D files</span>
             <span class="upload-choice-desc">
-              .stl files, one per slot. Pick the slot each file goes into.
+              .stl or .ply files, one per slot. Pick the slot each file goes into.
             </span>
           </button>
         </div>
@@ -4071,7 +4077,7 @@ function getUploadChooser() {
       <div class="upload-stage hidden" data-stage="slots">
         <p class="upload-choice-sub">
           Extra 3D files for <strong id="uploadSlotsCaseName"></strong>. Each slot holds
-          one .stl — drop a file on a slot or use its Upload link.
+          one .stl or .ply — drop a file on a slot or use its Upload link.
         </p>
         <div class="upload-slot-list" id="uploadSlotList"></div>
         <div class="modal-actions upload-choice-actions upload-slot-actions">
@@ -4359,7 +4365,8 @@ function slotLabel(slot) {
 // What the slots stage is showing: the case it was probed for, its saved
 // denture-base material, the backend's occupancy, and the uploads in flight.
 // `uploading` is a Map, not a single slot, so one slot's upload leaves the other
-// three usable.
+// three usable. `pending` holds a PLY picked without its texture JPG, waiting for
+// the user to add the JPG or continue without colours (slot → { file, textureName }).
 const slotPanel = {
   caseIntId: null,
   material: null,
@@ -4368,6 +4375,7 @@ const slotPanel = {
   occupied: new Set(),
   filenames: {},
   uploading: new Map(),
+  pending: new Map(),
 };
 
 // --- Slot STL preview images -----------------------------------------------
@@ -4379,29 +4387,42 @@ const slotPanel = {
 
 let THREE;
 let STLLoader;
+let PLYLoader;
 
 // Bare specifiers resolve both ways this ships (page importmap, webpack), and the
 // import is lazy so the case list itself never pulls three in.
 async function loadThreeDeps() {
-  if (THREE && STLLoader) return;
-  const [threeMod, loaderMod] = await Promise.all([
+  if (THREE && STLLoader && PLYLoader) return;
+  const [threeMod, stlMod, plyMod] = await Promise.all([
     import(/* webpackMode: "eager" */ "three"),
     import(/* webpackMode: "eager" */ "three/addons/loaders/STLLoader.js"),
+    import(/* webpackMode: "eager" */ "three/addons/loaders/PLYLoader.js"),
   ]);
   THREE = threeMod;
-  STLLoader = loaderMod.STLLoader;
+  STLLoader = stlMod.STLLoader;
+  PLYLoader = plyMod.PLYLoader;
 }
 
-// Render an STL to a PNG data URL, or "" if it can't be parsed. Same scene, lights
-// and framing as createCase.js's jaw preview so both pages draw a mesh alike.
-async function renderStlThumbnail(buffer) {
+// Render an STL or PLY to a PNG data URL, or "" if it can't be parsed. Same scene,
+// lights and framing as createCase.js's jaw preview so both pages draw a mesh alike.
+async function renderMeshThumbnail(buffer, kind = "stl") {
   let renderer = null;
   try {
     await loadThreeDeps();
-    const geometry = new STLLoader().parse(buffer);
+    const geometry = kind === "ply"
+      ? new PLYLoader().parse(buffer)
+      : new STLLoader().parse(buffer);
+    // PLY often ships without normals, which leaves a lit material flat black.
+    if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
+    // A colour-baked PLY (undercut heatmap) shows its colours; anything else is jaw tan.
+    const vertexColors = Boolean(geometry.getAttribute("color"));
     const mesh = new THREE.Mesh(
       geometry,
-      new THREE.MeshStandardMaterial({ color: new THREE.Color(197 / 255, 173 / 255, 137 / 255) })
+      new THREE.MeshStandardMaterial(
+        vertexColors
+          ? { vertexColors: true }
+          : { color: new THREE.Color(197 / 255, 173 / 255, 137 / 255) }
+      )
     );
     const scene = new THREE.Scene();
     scene.add(new THREE.AmbientLight(0xffffff, 1));
@@ -4439,7 +4460,7 @@ async function renderStlThumbnail(buffer) {
     geometry.dispose();
     return dataUrl;
   } catch (err) {
-    console.warn("⚠️ Could not render an STL preview", err);
+    console.warn("⚠️ Could not render a 3D file preview", err);
     return "";
   } finally {
     // Browsers cap live WebGL contexts (~16); four slots across repeated opens
@@ -4619,6 +4640,8 @@ async function refreshSlotOccupancy(caseIntId) {
   slotPanel.failed = false;
   slotPanel.occupied = new Set();
   slotPanel.filenames = {};
+  // A PLY still waiting for its JPG was never uploaded, and may belong to another case.
+  slotPanel.pending = new Map();
   renderSlotList();
 
   // One request alongside the probes; the rows aren't drawn until both are in.
@@ -4668,6 +4691,7 @@ function renderSlotList() {
   EXTRA_STL_SLOTS.forEach((slot) => {
     if (slotPanel.uploading.has(slot)) list.appendChild(buildSlotUploadingRow(slot));
     else if (slotPanel.occupied.has(slot)) list.appendChild(buildSlotFileRow(slot));
+    else if (slotPanel.pending.has(slot)) list.appendChild(buildSlotPendingRow(slot));
     else list.appendChild(buildSlotEmptyRow(slot));
   });
 
@@ -4758,13 +4782,64 @@ function buildSlotEmptyRow(slot) {
   const link = document.createElement("button");
   link.type = "button";
   link.className = "upload-slot-link";
-  link.textContent = "Upload .stl";
-  link.title = `Drag & drop a .stl here, or click to upload ${slotLabel(slot)}`;
+  link.textContent = "Upload .stl or .ply";
+  link.title = `Drag & drop a .stl or .ply here, or click to upload ${slotLabel(slot)}`;
   link.setAttribute("aria-label", `Upload a 3D file to ${slotLabel(slot)}`);
   link.addEventListener("click", () => pickAndUploadSlotStl(slot));
   text.appendChild(link);
 
   enableSlotDropZone(row, slot);
+  return row;
+}
+
+// Step two of a PLY upload, as on the 2D page's Extra 3D tab: the PLY was picked
+// without the texture JPG its undercut colours come from, so the row asks for it.
+// "Add texture JPG" opens the picker straight from the click (iOS only opens one
+// from a user gesture); "Continue without colours" uploads the mesh alone, and the
+// JPG can still be added later from the 2D page's Extra 3D tab.
+function buildSlotPendingRow(slot) {
+  const { file, textureName } = slotPanel.pending.get(slot);
+  const { row, icon, text } = buildSlotRow(slot, "is-pending");
+  icon.innerHTML = '<i class="fa fa-cube" aria-hidden="true"></i>';
+
+  const name = document.createElement("span");
+  name.className = "upload-slot-file";
+  name.textContent = file.name;
+  name.title = file.name;
+  const status = document.createElement("span");
+  status.className = "upload-slot-texture-status";
+  status.textContent = `Undercut colours unavailable. Expected ${textureName}.`;
+
+  const actions = document.createElement("div");
+  actions.className = "upload-slot-texture-actions";
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "upload-slot-texture-btn is-primary";
+  add.textContent = "Add texture JPG";
+  add.addEventListener("click", () => {
+    pickFiles(".jpg,.jpeg", (images) => uploadSlotStl([file, ...images], slot), {
+      multiple: false,
+    });
+  });
+  const skip = document.createElement("button");
+  skip.type = "button";
+  skip.className = "upload-slot-texture-btn";
+  skip.textContent = "Continue without colours";
+  skip.addEventListener("click", () => uploadSlotStl([file], slot, { saveWithoutTexture: true }));
+  actions.append(add, skip);
+  text.append(name, status, actions);
+
+  const discard = document.createElement("button");
+  discard.type = "button";
+  discard.className = "upload-slot-action upload-slot-delete";
+  discard.title = `Discard ${file.name}`;
+  discard.setAttribute("aria-label", `Discard ${file.name} without uploading it`);
+  discard.innerHTML = '<i class="fa fa-xmark" aria-hidden="true"></i>';
+  discard.addEventListener("click", () => {
+    slotPanel.pending.delete(slot);
+    renderSlotList();
+  });
+  row.appendChild(discard);
   return row;
 }
 
@@ -4821,35 +4896,91 @@ function setSlotUploadProgress(slot, frac) {
   phase.refs.label.textContent = pct >= 100 ? "Processing…" : `Uploading… ${pct}%`;
 }
 
+// A jaw slot's picker is multi-select so a PLY and its texture JPG can be picked
+// together; a framework slot ignores textures, so it takes the one mesh.
 function pickAndUploadSlotStl(slot) {
-  pickFiles(UPLOAD_KINDS.stl.accept, (files) => uploadSlotStl(files[0], slot), {
-    multiple: false,
-  });
+  const jawSlot = !FRAMEWORK_SLOTS.has(slot);
+  // Unfiltered on iOS, whose picker would grey out every mesh in the jaw slots' mixed list.
+  pickFiles(
+    meshPickerAccept(jawSlot ? UPLOAD_KINDS.stl.jawAccept : UPLOAD_KINDS.stl.accept),
+    (files) => uploadSlotStl(files, slot),
+    { multiple: jawSlot }
+  );
 }
 
-// Send one .stl into one named slot. Each upload keeps its own phase, so the
-// other three slots can be started while this one runs.
-async function uploadSlotStl(file, slot) {
+// The upload can't start while either is true; re-checked after the PLY is prepared,
+// since that awaits (and may ask the user something).
+function slotBusyReason(slot) {
+  if (slotPanel.uploading.has(slot)) return `${slotLabel(slot)} is still uploading.`;
+  if (slotPanel.occupied.has(slot)) return `${slotLabel(slot)} already has a file. Delete it first.`;
+  return "";
+}
+
+// Send one .stl or .ply into one named slot. `files` is the whole pick or drop:
+// the mesh, plus for a PLY on a jaw slot the texture JPG it references. A PLY goes
+// through prepareMeshUpload, as on the 2D page's Extra 3D tab, so a slot filled
+// here holds the same bytes it would hold had it been filled there. Each upload
+// keeps its own phase, so the other three slots can be started while this one runs.
+// A PLY picked without its texture JPG isn't sent: it waits in the slot's pending row
+// until the JPG is added, or `saveWithoutTexture` says to send it without colours.
+async function uploadSlotStl(files, slot, { saveWithoutTexture = false } = {}) {
   const caseIntId = slotPanel.caseIntId ?? window.selectedCaseId;
   if (caseIntId == null) {
     toast.warning("Please select a case first.");
     return;
   }
-  if (!file) return;
-  if (!/\.stl$/i.test(file.name)) {
-    toast.warning(`${file.name} skipped — .stl only.`);
+  const selection = Array.from(files || []).filter(Boolean);
+  if (!selection.length) return;
+  const meshFile = selection.find((f) => isSupportedMeshFile(f.name));
+  if (!meshFile) {
+    toast.warning(`${selection[0].name} skipped — .stl or .ply only.`);
     return;
   }
-  if (slotPanel.uploading.has(slot)) {
-    toast.warning(`${slotLabel(slot)} is still uploading.`);
-    return;
-  }
-  if (slotPanel.occupied.has(slot)) {
-    toast.warning(`${slotLabel(slot)} already has a file. Delete it first.`);
+  const busy = slotBusyReason(slot);
+  if (busy) {
+    toast.warning(busy);
     return;
   }
 
+  let prepared;
+  try {
+    // An STL passes straight through, so only a PLY needs the loader.
+    if (meshFileKind(meshFile.name) === "ply") await loadThreeDeps();
+    prepared = await prepareMeshUpload(selection, PLYLoader, {
+      ignoreTexture: FRAMEWORK_SLOTS.has(slot),
+      preferSuppliedTexture: !FRAMEWORK_SLOTS.has(slot),
+      confirmTexture: (expected, supplied) => window.confirm(
+        `This PLY references "${expected}". Use "${supplied}" for this slot?`
+      ),
+    });
+  } catch (err) {
+    console.error("❌ PLY could not be prepared for upload", err);
+    toast.error(`${meshFile.name} could not be read. Please select the original PLY and its JPG again.`);
+    return;
+  }
+  if (!prepared?.file) {
+    toast.warning("No supported 3D file was selected.");
+    return;
+  }
+  // Step two: park the PLY in the slot's row, which asks for the JPG or to continue
+  // without colours (buildSlotPendingRow).
+  if (prepared.textureMissing && !saveWithoutTexture) {
+    slotPanel.pending.set(slot, { file: meshFile, textureName: prepared.textureName });
+    renderSlotList();
+    toast.info(
+      `${meshFile.name} isn't uploaded yet: add ${prepared.textureName} for undercut colours, or continue without them.`
+    );
+    return;
+  }
+  const busyNow = slotBusyReason(slot);
+  if (busyNow) {
+    toast.warning(busyNow);
+    return;
+  }
+  const file = prepared.file;
+
   // Draw this slot's row as a progress bar, then start the upload.
+  slotPanel.pending.delete(slot);
   const controller = new AbortController();
   slotPanel.uploading.set(slot, { frac: 0, refs: null, controller, fileName: file.name });
   renderSlotList();
@@ -4884,10 +5015,17 @@ async function uploadSlotStl(file, slot) {
     }
     // Rendered here, not before the POST: parsing a multi-MB mesh blocks the main
     // thread, and doing it up front would freeze the progress bar it sits under.
-    saveSlotThumb(caseIntId, slot, file.name, await renderStlThumbnail(buffer));
+    saveSlotThumb(
+      caseIntId,
+      slot,
+      file.name,
+      await renderMeshThumbnail(buffer, meshFileKind(file.name))
+    );
     slotPanel.occupied.add(slot);
     slotPanel.filenames[slot] = file.name;
     toast.success(`${file.name} uploaded to ${slotLabel(slot)}.`);
+    // A legacy-RGB or non-canonical PLY was kept/baked lossily; the 2D page says so too.
+    if (prepared.warning) toast.warning(prepared.warning);
   } catch (err) {
     if (err?.name === "AbortError") {
       toast.info(`${file.name} upload canceled.`);
@@ -4941,8 +5079,9 @@ function dragEventHasFiles(e) {
   return types ? Array.from(types).some((t) => t === "Files") : false;
 }
 
-// Wire an empty slot row as a .stl drop zone that uploads into `slot` (same
-// affordance the 2D page's Extra 3D rows have).
+// Wire an empty slot row as a .stl/.ply drop zone that uploads into `slot` (same
+// affordance the 2D page's Extra 3D rows have). The whole drop goes through, so a
+// PLY dropped with its texture JPG keeps its colours.
 function enableSlotDropZone(el, slot) {
   el.addEventListener("dragenter", (e) => {
     if (!dragEventHasFiles(e)) return;
@@ -4963,7 +5102,7 @@ function enableSlotDropZone(el, slot) {
     el.classList.remove("is-dragover");
     if (!dragEventHasFiles(e)) return;
     e.preventDefault();
-    uploadSlotStl(e.dataTransfer.files[0], slot);
+    uploadSlotStl(Array.from(e.dataTransfer.files || []), slot);
   });
 }
 

@@ -2094,7 +2094,7 @@ button {
   margin-top: 22px;
 }
 
-/* --- slots stage: the case's four extra 3D slots, one .stl each --- */
+/* --- slots stage: the case's four extra 3D slots, one .stl or .ply each --- */
 /* Mirrors the 2D page's Extra 3D panel (.upload3d-* in 2Dannotation.css): every
    slot is always drawn, in one of three states — filled, uploading, or empty. */
 .upload-slot-list {
@@ -2191,6 +2191,55 @@ button {
 .upload-slot-action:hover { background: var(--status-danger-bg); color: var(--danger); }
 .upload-slot-action:disabled { opacity: 0.45; cursor: default; background: none; }
 .upload-slot-cancel { color: var(--danger); }
+
+/* A PLY picked without its texture JPG: not uploaded until the user adds the JPG
+   or continues without colours. */
+.upload-slot-row.is-pending { border-color: #f0c36d; background: #fffaf0; }
+.upload-slot-row.is-pending .upload-slot-icon { color: #a15c07; }
+.upload-slot-texture-status {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #a15c07;
+  overflow-wrap: anywhere;
+}
+/* Add / continue side by side; on a narrow dialog the labels wrap inside their
+   buttons. Phones stack them instead (see the 640px rule below). */
+.upload-slot-texture-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 2px;
+}
+.upload-slot-texture-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  white-space: normal;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.upload-slot-texture-btn:hover { background: var(--line-soft); }
+.upload-slot-texture-btn.is-primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.upload-slot-texture-btn.is-primary:hover { filter: brightness(0.94); }
+/* Phones (this page's 640px breakpoint): add on top, continue below, each full width. */
+@media (max-width: 640px) {
+  .upload-slot-texture-actions { flex-direction: column; }
+  .upload-slot-texture-btn { flex: none; width: 100%; padding: 7px 10px; }
+}
 
 /* Per-slot upload progress: track + fill + centred label. */
 .upload-slot-progress {
