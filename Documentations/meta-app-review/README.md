@@ -10,7 +10,7 @@ Prepared 21 December 2026. This is a review pack, not evidence of Meta approval.
 - Actual +65 8809 6916 must retain the Business phone app. Coexistence enrollment is not complete. Do not remove its current app account to force new-number registration.
 - Never restore Nyunt's rejected membership on case 3723 for review. Use isolated synthetic cases and dedicated consenting demo accounts.
 
-## Pages prepared for approval
+## Privacy pages
 
 | Meta setting | Proposed URL after publishing | Source |
 | --- | --- | --- |
@@ -18,9 +18,9 @@ Prepared 21 December 2026. This is a review pack, not evidence of Meta approval.
 | User data deletion: instructions URL | https://ndcs-smartrpd.github.io/tmp.rpd/data-deletion.html | data-deletion.html |
 | App website | https://ndcs-smartrpd.github.io/tmp.rpd/ | index.html |
 
-The pages are currently drafts. They must remain local until approved. No public URLs should be submitted to Meta until they are actually published, return HTTP 200 without authentication, and contain the approved effective notice rather than draft language. These static pages load local fonts/styles only and make no API calls.
+Publication authorized by the user on 24 December 2026. Privacy and deletion pages are effective that date. The user-updated contact address (5 Second Hospital Avenue, Singapore 168938) is preserved; Meta business verification used the ACRA registered office separately. Verify public HTTP 200 access before entering the URLs in Meta. These static pages load local fonts/styles only and make no API calls.
 
-Before publication, obtain explicit approval for:
+The publication authorization covers the reviewed notice, including:
 
 1. Naming National Dental Centre of Singapore Pte. Ltd. as responsible for this SmartRPD deployment.
 2. Publishing shaikh.faid.omar@ndcs.com.sg as the monitored privacy/deletion contact (it was previously authorized only for Meta email verification).
@@ -76,7 +76,7 @@ Keep the existing test sender configured until actual account/phone IDs, token a
 - [x] Privacy and deletion pages drafted, locally readable without login.
 - [x] Permission descriptions and genuine-recording plans prepared.
 - [x] Proposed 1024 px icon prepared.
-- [ ] Organization approves operator/contact, data handling and page publication.
+- [x] User authorized publication of the reviewed operator/contact and data-handling notice on 24 December 2026.
 - [ ] Published policy and deletion URLs verified publicly.
 - [ ] Meta app settings completed with approved pages/icon/category.
 - [ ] Interactive migration/flags and notification button template confirmed live.
