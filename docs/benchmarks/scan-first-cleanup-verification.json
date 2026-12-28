@@ -1,0 +1,24 @@
+{
+  "checks": [
+    {
+      "check": "retired-owner",
+      "status": 401
+    },
+    {
+      "check": "retired-share",
+      "status": 401
+    },
+    {
+      "check": "https://api.smartrpdai.com",
+      "status": 200
+    },
+    {
+      "check": "https://live.api.smartrpdai.com",
+      "status": 200
+    },
+    {
+      "check": "dev-preview-config-and-login-screen",
+      "status": "passed"
+    }
+  ]
+}

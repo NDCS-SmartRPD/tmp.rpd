@@ -1,0 +1,2966 @@
+{
+  "startedUtc": "2026-12-28T08:29:21.329Z",
+  "note": "Same dev API/case, sequential alternating frontend order, two synthetic jaws. Software WebGL, not mobile hardware or production concurrency.",
+  "requests": [
+    {
+      "label": "fixture-marker",
+      "size": 0,
+      "endpoint": "/case/get/5141",
+      "status": 200,
+      "headersMs": 120.44200000000001,
+      "bodyMs": 1.5700999999999112,
+      "jsonMs": 0.05889999999999418,
+      "totalMs": 122.07099999999991,
+      "bytes": 495,
+      "serverTiming": "app;dur=11.65, db_wait;dur=0.22, db_query;dur=8.58"
+    },
+    {
+      "label": "upload",
+      "size": 5,
+      "endpoint": "/stl",
+      "status": 200,
+      "headersMs": 3041.5231000000003,
+      "bodyMs": 1897.2174999999997,
+      "jsonMs": 5.039099999999962,
+      "totalMs": 4943.7797,
+      "bytes": 6931407,
+      "serverTiming": "app;dur=2954.49, db_wait;dur=0.27, db_query;dur=212.06"
+    },
+    {
+      "label": "upload",
+      "size": 5,
+      "endpoint": "/stl",
+      "status": 200,
+      "headersMs": 2709.505800000001,
+      "bodyMs": 1917.7504999999983,
+      "jsonMs": 5.201000000000931,
+      "totalMs": 4632.4573,
+      "bytes": 6931407,
+      "serverTiming": "app;dur=2636.43, db_wait;dur=0.36, db_query;dur=321.13"
+    },
+    {
+      "label": "manifest",
+      "size": 5,
+      "endpoint": "/files/manifest",
+      "status": 200,
+      "headersMs": 54.717899999999645,
+      "bodyMs": 0.3096000000005006,
+      "jsonMs": 0.05910000000039872,
+      "totalMs": 55.086600000000544,
+      "bytes": 1633,
+      "serverTiming": "app;dur=11.26, db_wait;dur=0.26, db_query;dur=8.13"
+    },
+    {
+      "label": "manifest",
+      "size": 5,
+      "endpoint": "/files/manifest",
+      "status": 200,
+      "headersMs": 26.76929999999993,
+      "bodyMs": 0.3580999999994674,
+      "jsonMs": 0.035200000000259024,
+      "totalMs": 27.162599999999657,
+      "bytes": 1633,
+      "serverTiming": "app;dur=9.97, db_wait;dur=0.24, db_query;dur=7.46"
+    },
+    {
+      "label": "manifest",
+      "size": 5,
+      "endpoint": "/files/manifest",
+      "status": 200,
+      "headersMs": 28.482900000000882,
+      "bodyMs": 0.32699999999931606,
+      "jsonMs": 0.03360000000066066,
+      "totalMs": 28.84350000000086,
+      "bytes": 1633,
+      "serverTiming": "app;dur=10.22, db_wait;dur=0.26, db_query;dur=7.25"
+    },
+    {
+      "label": "upload",
+      "size": 20,
+      "endpoint": "/stl",
+      "status": 200,
+      "headersMs": 12637.046600000001,
+      "bodyMs": 10639.872499999998,
+      "jsonMs": 40.41580000000249,
+      "totalMs": 23317.3349,
+      "bytes": 27846744,
+      "serverTiming": "app;dur=12427.63, db_wait;dur=0.26, db_query;dur=1331.52"
+    },
+    {
+      "label": "upload",
+      "size": 20,
+      "endpoint": "/stl",
+      "status": 200,
+      "headersMs": 12866.073099999994,
+      "bodyMs": 10681.263900000005,
+      "jsonMs": 44.09919999999693,
+      "totalMs": 23591.436199999996,
+      "bytes": 27846744,
+      "serverTiming": "app;dur=12615.89, db_wait;dur=0.54, db_query;dur=1441.67"
+    },
+    {
+      "label": "manifest",
+      "size": 20,
+      "endpoint": "/files/manifest",
+      "status": 200,
+      "headersMs": 68.27439999999478,
+      "bodyMs": 0.35790000000270084,
+      "jsonMs": 0.03900000000430737,
+      "totalMs": 68.67130000000179,
+      "bytes": 1639,
+      "serverTiming": "app;dur=10.81, db_wait;dur=0.28, db_query;dur=7.76"
+    },
+    {
+      "label": "manifest",
+      "size": 20,
+      "endpoint": "/files/manifest",
+      "status": 200,
+      "headersMs": 29.313799999988987,
+      "bodyMs": 0.170300000012503,
+      "jsonMs": 0.03830000000016298,
+      "totalMs": 29.522400000001653,
+      "bytes": 1639,
+      "serverTiming": "app;dur=10.43, db_wait;dur=0.37, db_query;dur=7.34"
+    },
+    {
+      "label": "manifest",
+      "size": 20,
+      "endpoint": "/files/manifest",
+      "status": 200,
+      "headersMs": 26.76140000000305,
+      "bodyMs": 0.2465000000083819,
+      "jsonMs": 0.030999999988125637,
+      "totalMs": 27.038899999999558,
+      "bytes": 1639,
+      "serverTiming": "app;dur=10.53, db_wait;dur=0.36, db_query;dur=7.14"
+    }
+  ],
+  "viewers": [
+    {
+      "label": "baseline",
+      "size": 5,
+      "rep": 1,
+      "mobileViewport": false,
+      "entryMs": 2467.9678000000004,
+      "firstScanMs": 9258.643399999999,
+      "allReadyMs": 9258.644300000002,
+      "timings": [
+        {
+          "stage": "api.headers",
+          "durationMs": 3313.7,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "b1881ce9-6e63-4bb0-ab05-980aa2cf843c",
+          "serverTiming": "app;dur=3289.72, db_wait;dur=0.00, db_query;dur=0.00"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 73.3,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "b1881ce9-6e63-4bb0-ab05-980aa2cf843c",
+          "serverTiming": "app;dur=3289.72, db_wait;dur=0.00, db_query;dur=0.00",
+          "ok": true,
+          "totalMs": 3387.4
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 29.8,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/parameterisation/mesh/getall",
+          "status": 404,
+          "requestId": "51ca6f86-5f50-488f-834c-89c2baf44544",
+          "serverTiming": "app;dur=12.21, db_wait;dur=0.30, db_query;dur=8.90"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 278.9,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "f07d19c7-c5a0-4cfc-9e75-da8f3406d72f",
+          "serverTiming": "app;dur=247.29, db_wait;dur=0.29, db_query;dur=106.71"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 4983.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "f07d19c7-c5a0-4cfc-9e75-da8f3406d72f",
+          "serverTiming": "app;dur=247.29, db_wait;dur=0.29, db_query;dur=106.71",
+          "ok": true,
+          "totalMs": 5262.8
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 32.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/surface/getall",
+          "status": 404,
+          "requestId": "e7317e98-9896-4fce-bcb7-f21b9222274a",
+          "serverTiming": "app;dur=12.62, db_wait;dur=0.27, db_query;dur=8.92"
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 39.1
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 84.1
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 14.2
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 8.2,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 156.6,
+          "decodeMs": 10.5,
+          "parseMs": 145.7,
+          "addMs": 0
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 16.8
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 78
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 8.2
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 4.6,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 118,
+          "decodeMs": 10.2,
+          "parseMs": 107.8,
+          "addMs": 0
+        },
+        {
+          "stage": "viewer.mesh decode/parse/render",
+          "durationMs": 274.8
+        },
+        {
+          "stage": "viewer.load jaw mesh",
+          "durationMs": 274.6
+        },
+        {
+          "stage": "viewer.load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 75.4,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/polylines/getall",
+          "status": 404,
+          "requestId": "b9c13e7a-69a3-4b60-bc3f-a768a88cae6d",
+          "serverTiming": "app;dur=12.67, db_wait;dur=0.29, db_query;dur=8.63"
+        },
+        {
+          "stage": "viewer.fetch polylines",
+          "durationMs": 76.8
+        },
+        {
+          "stage": "viewer.normalize polyline response",
+          "durationMs": 0.2
+        },
+        {
+          "stage": "viewer.decode polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.parse polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.total polyline load",
+          "durationMs": 77
+        },
+        {
+          "stage": "viewer.artificial teeth API fetching",
+          "durationMs": 75.4
+        },
+        {
+          "stage": "viewer.case overlays",
+          "durationMs": 81.3
+        },
+        {
+          "stage": "viewer.case assets (on demand)",
+          "durationMs": 9155.8
+        }
+      ],
+      "stages": [
+        {
+          "stage": "mesh API data loading",
+          "durationMs": 0.6,
+          "files": 0
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 0.2,
+          "files": 0
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "final scene render/update",
+          "durationMs": 1.9
+        },
+        {
+          "stage": "page/viewer initialization",
+          "durationMs": 921.3
+        },
+        {
+          "stage": "controls setup",
+          "durationMs": 1.3
+        },
+        {
+          "stage": "initial viewer usable",
+          "durationMs": 922.6
+        },
+        {
+          "stage": "total viewer load",
+          "durationMs": 930.4
+        },
+        {
+          "stage": "framework/denture mesh loading",
+          "durationMs": 707.1
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 274.8,
+          "files": 2
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 274.6
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "fetch polylines",
+          "durationMs": 76.8
+        },
+        {
+          "stage": "normalize polyline response",
+          "durationMs": 0.2
+        },
+        {
+          "stage": "decode polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "parse polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "total polyline load",
+          "durationMs": 77
+        },
+        {
+          "stage": "artificial teeth API fetching",
+          "durationMs": 75.4,
+          "endpoint": "/toothPlacementData/get"
+        },
+        {
+          "stage": "case overlays",
+          "durationMs": 81.3
+        },
+        {
+          "stage": "case assets (on demand)",
+          "durationMs": 9155.8
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 2463.2000000476837,
+          "duration": 384
+        },
+        {
+          "start": 6276.900000095367,
+          "duration": 75
+        },
+        {
+          "start": 11684.200000047684,
+          "duration": 284
+        },
+        {
+          "start": 11968.600000143051,
+          "duration": 69
+        }
+      ],
+      "heap": 72434757,
+      "pageErrors": []
+    },
+    {
+      "label": "candidate",
+      "size": 5,
+      "rep": 1,
+      "mobileViewport": false,
+      "entryMs": 911.4735999999975,
+      "firstScanMs": 6262.007000000001,
+      "allReadyMs": 6283.2125000000015,
+      "timings": [
+        {
+          "stage": "api.headers",
+          "durationMs": 36,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/parameterisation/mesh/getall",
+          "status": 404,
+          "requestId": "5d4c8cc5-6005-441a-861e-2533e236d819",
+          "serverTiming": "app;dur=10.76, db_wait;dur=0.34, db_query;dur=6.86"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 225.9,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "2e6f2869-41aa-41e9-a235-6a9a64e4ae9a",
+          "serverTiming": "app;dur=197.98, db_wait;dur=0.34, db_query;dur=70.99"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 3232.9,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "dc1ba26f-c3a0-425c-8fd7-854f4571ef3a",
+          "serverTiming": "app;dur=3206.17, db_wait;dur=0.00, db_query;dur=0.00"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 969,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "dc1ba26f-c3a0-425c-8fd7-854f4571ef3a",
+          "serverTiming": "app;dur=3206.17, db_wait;dur=0.00, db_query;dur=0.00",
+          "ok": true,
+          "totalMs": 4202.2
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 5435.6,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "2e6f2869-41aa-41e9-a235-6a9a64e4ae9a",
+          "serverTiming": "app;dur=197.98, db_wait;dur=0.34, db_query;dur=70.99",
+          "ok": true,
+          "totalMs": 5662
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 35.3,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/surface/getall",
+          "status": 404,
+          "requestId": "4b3fdbd2-2386-4e21-8eb5-16895d961f90",
+          "serverTiming": "app;dur=11.84, db_wait;dur=0.24, db_query;dur=8.37"
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 28.3
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 94
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 19.2
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 12.8,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 164.8,
+          "decodeMs": 9.7,
+          "parseMs": 154.6,
+          "addMs": 0.1
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 28.3
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 96.9
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 10.3
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 5.6,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 151.2,
+          "decodeMs": 9.9,
+          "parseMs": 141.2,
+          "addMs": 0
+        },
+        {
+          "stage": "viewer.mesh decode/parse/render",
+          "durationMs": 316.3
+        },
+        {
+          "stage": "viewer.load jaw mesh",
+          "durationMs": 316
+        },
+        {
+          "stage": "viewer.load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.case assets (on demand)",
+          "durationMs": 6085.5
+        },
+        {
+          "stage": "viewer.first scan frame",
+          "durationMs": 6123.2
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 84,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/polylines/getall",
+          "status": 404,
+          "requestId": "cd0448f8-f2fe-455d-aae6-086dee07c664",
+          "serverTiming": "app;dur=9.15, db_wait;dur=0.29, db_query;dur=6.09"
+        },
+        {
+          "stage": "viewer.fetch polylines",
+          "durationMs": 88.5
+        },
+        {
+          "stage": "viewer.normalize polyline response",
+          "durationMs": 0.3
+        },
+        {
+          "stage": "viewer.decode polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.parse polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.total polyline load",
+          "durationMs": 89.1
+        },
+        {
+          "stage": "viewer.artificial teeth API fetching",
+          "durationMs": 71.7
+        },
+        {
+          "stage": "viewer.case overlays",
+          "durationMs": 99.4
+        },
+        {
+          "stage": "viewer.case heatmaps ready",
+          "durationMs": 6232.8
+        }
+      ],
+      "stages": [
+        {
+          "stage": "mesh API data loading",
+          "durationMs": 0.6,
+          "files": 0
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 0.1,
+          "files": 0
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "final scene render/update",
+          "durationMs": 1.7
+        },
+        {
+          "stage": "page/viewer initialization",
+          "durationMs": 189.8
+        },
+        {
+          "stage": "controls setup",
+          "durationMs": 1.2
+        },
+        {
+          "stage": "initial viewer usable",
+          "durationMs": 191.1
+        },
+        {
+          "stage": "total viewer load",
+          "durationMs": 192.8
+        },
+        {
+          "stage": "framework/denture mesh loading",
+          "durationMs": 191.2
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 316.3,
+          "files": 2
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 316
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "case assets (on demand)",
+          "durationMs": 6085.5
+        },
+        {
+          "stage": "first scan frame",
+          "durationMs": 6123.2
+        },
+        {
+          "stage": "fetch polylines",
+          "durationMs": 88.5
+        },
+        {
+          "stage": "normalize polyline response",
+          "durationMs": 0.3
+        },
+        {
+          "stage": "decode polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "parse polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "total polyline load",
+          "durationMs": 89.1
+        },
+        {
+          "stage": "artificial teeth API fetching",
+          "durationMs": 71.7,
+          "endpoint": "/toothPlacementData/get"
+        },
+        {
+          "stage": "case overlays",
+          "durationMs": 99.4
+        },
+        {
+          "stage": "case heatmaps ready",
+          "durationMs": 6232.8
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 906.5,
+          "duration": 314
+        },
+        {
+          "start": 5469.5,
+          "duration": 89
+        },
+        {
+          "start": 7031.5,
+          "duration": 345
+        }
+      ],
+      "heap": 47671619,
+      "pageErrors": []
+    },
+    {
+      "label": "candidate",
+      "size": 5,
+      "rep": 2,
+      "mobileViewport": false,
+      "entryMs": 1054.7556000000004,
+      "firstScanMs": 6261.095200000003,
+      "allReadyMs": 6276.359600000003,
+      "timings": [
+        {
+          "stage": "api.headers",
+          "durationMs": 36.4,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/parameterisation/mesh/getall",
+          "status": 404,
+          "requestId": "659ceffa-e2c3-4eff-b2f6-2960725b4226",
+          "serverTiming": "app;dur=10.76, db_wait;dur=0.26, db_query;dur=7.81"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 213.6,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "c7a61c35-02ce-4d7f-ad7c-c485915192d9",
+          "serverTiming": "app;dur=187.50, db_wait;dur=0.47, db_query;dur=68.06"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 3269.9,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "735cf6f3-9573-48f0-94df-0bb9a4df645a",
+          "serverTiming": "app;dur=3238.45, db_wait;dur=0.00, db_query;dur=0.00"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 953.7,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "735cf6f3-9573-48f0-94df-0bb9a4df645a",
+          "serverTiming": "app;dur=3238.45, db_wait;dur=0.00, db_query;dur=0.00",
+          "ok": true,
+          "totalMs": 4223.9
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 5408.3,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "c7a61c35-02ce-4d7f-ad7c-c485915192d9",
+          "serverTiming": "app;dur=187.50, db_wait;dur=0.47, db_query;dur=68.06",
+          "ok": true,
+          "totalMs": 5622.3
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 35.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/surface/getall",
+          "status": 404,
+          "requestId": "647967eb-9339-4126-91bd-0463e515188e",
+          "serverTiming": "app;dur=12.64, db_wait;dur=0.26, db_query;dur=9.12"
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 33.3
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 104.4
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 17.7
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 6.4,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 176.3,
+          "decodeMs": 13.9,
+          "parseMs": 162,
+          "addMs": 0
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 16.3
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 137.4
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 10.2
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 4.7,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 179.6,
+          "decodeMs": 10.7,
+          "parseMs": 168.8,
+          "addMs": 0
+        },
+        {
+          "stage": "viewer.mesh decode/parse/render",
+          "durationMs": 356.2
+        },
+        {
+          "stage": "viewer.load jaw mesh",
+          "durationMs": 355.9
+        },
+        {
+          "stage": "viewer.load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.case assets (on demand)",
+          "durationMs": 6080.9
+        },
+        {
+          "stage": "viewer.first scan frame",
+          "durationMs": 6115.2
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 94.4,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/polylines/getall",
+          "status": 404,
+          "requestId": "07117e3c-5e85-4b7c-a49e-53017fa0245a",
+          "serverTiming": "app;dur=11.08, db_wait;dur=0.22, db_query;dur=7.95"
+        },
+        {
+          "stage": "viewer.fetch polylines",
+          "durationMs": 99.9
+        },
+        {
+          "stage": "viewer.normalize polyline response",
+          "durationMs": 1
+        },
+        {
+          "stage": "viewer.decode polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.parse polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.total polyline load",
+          "durationMs": 101.1
+        },
+        {
+          "stage": "viewer.artificial teeth API fetching",
+          "durationMs": 90.4
+        },
+        {
+          "stage": "viewer.case overlays",
+          "durationMs": 104.6
+        },
+        {
+          "stage": "viewer.case heatmaps ready",
+          "durationMs": 6226.9
+        }
+      ],
+      "stages": [
+        {
+          "stage": "mesh API data loading",
+          "durationMs": 0.4,
+          "files": 0
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 0.2,
+          "files": 0
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "final scene render/update",
+          "durationMs": 1.9
+        },
+        {
+          "stage": "page/viewer initialization",
+          "durationMs": 253.9
+        },
+        {
+          "stage": "controls setup",
+          "durationMs": 1.7
+        },
+        {
+          "stage": "initial viewer usable",
+          "durationMs": 255.6
+        },
+        {
+          "stage": "total viewer load",
+          "durationMs": 257.7
+        },
+        {
+          "stage": "framework/denture mesh loading",
+          "durationMs": 216.9
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 356.2,
+          "files": 2
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 355.9
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "case assets (on demand)",
+          "durationMs": 6080.9
+        },
+        {
+          "stage": "first scan frame",
+          "durationMs": 6115.2
+        },
+        {
+          "stage": "fetch polylines",
+          "durationMs": 99.9
+        },
+        {
+          "stage": "normalize polyline response",
+          "durationMs": 1
+        },
+        {
+          "stage": "decode polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "parse polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "total polyline load",
+          "durationMs": 101.1
+        },
+        {
+          "stage": "artificial teeth API fetching",
+          "durationMs": 90.4,
+          "endpoint": "/toothPlacementData/get"
+        },
+        {
+          "stage": "case overlays",
+          "durationMs": 104.6
+        },
+        {
+          "stage": "case heatmaps ready",
+          "durationMs": 6226.9
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 1051.5,
+          "duration": 297
+        },
+        {
+          "start": 5608.299999952316,
+          "duration": 76
+        },
+        {
+          "start": 7102.5,
+          "duration": 392
+        }
+      ],
+      "heap": 44584941,
+      "pageErrors": []
+    },
+    {
+      "label": "baseline",
+      "size": 5,
+      "rep": 2,
+      "mobileViewport": false,
+      "entryMs": 1099.9354999999996,
+      "firstScanMs": 9190.809999999998,
+      "allReadyMs": 9190.812099999996,
+      "timings": [
+        {
+          "stage": "api.headers",
+          "durationMs": 3313,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "ca58bfee-127c-4260-af8d-037c6d3a6883",
+          "serverTiming": "app;dur=3291.04, db_wait;dur=0.00, db_query;dur=0.00"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 92.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "ca58bfee-127c-4260-af8d-037c6d3a6883",
+          "serverTiming": "app;dur=3291.04, db_wait;dur=0.00, db_query;dur=0.00",
+          "ok": true,
+          "totalMs": 3406.1
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 31.2,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/parameterisation/mesh/getall",
+          "status": 404,
+          "requestId": "17452705-6547-44db-be80-6cecf745537a",
+          "serverTiming": "app;dur=11.66, db_wait;dur=0.39, db_query;dur=8.34"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 206.3,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "98070b8b-141d-4c41-b5fc-4aea692153b4",
+          "serverTiming": "app;dur=180.48, db_wait;dur=0.38, db_query;dur=64.28"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 4979.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "98070b8b-141d-4c41-b5fc-4aea692153b4",
+          "serverTiming": "app;dur=180.48, db_wait;dur=0.38, db_query;dur=64.28",
+          "ok": true,
+          "totalMs": 5186.2
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 35.1,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/surface/getall",
+          "status": 404,
+          "requestId": "244a8850-7523-4d4a-a407-d3619cd101de",
+          "serverTiming": "app;dur=12.99, db_wait;dur=0.34, db_query;dur=9.54"
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 28.4
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 84.9
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 12.5
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 5.5,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 141.6,
+          "decodeMs": 9.8,
+          "parseMs": 131.5,
+          "addMs": 0
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 16.1
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 68.6
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 8.4
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 4.6,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 106.9,
+          "decodeMs": 9,
+          "parseMs": 97.9,
+          "addMs": 0
+        },
+        {
+          "stage": "viewer.mesh decode/parse/render",
+          "durationMs": 248.8
+        },
+        {
+          "stage": "viewer.load jaw mesh",
+          "durationMs": 248.5
+        },
+        {
+          "stage": "viewer.load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 63.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/polylines/getall",
+          "status": 404,
+          "requestId": "85341335-1b07-4c6d-80d2-aa03eb809953",
+          "serverTiming": "app;dur=10.03, db_wait;dur=0.24, db_query;dur=7.13"
+        },
+        {
+          "stage": "viewer.fetch polylines",
+          "durationMs": 64.9
+        },
+        {
+          "stage": "viewer.normalize polyline response",
+          "durationMs": 0.1
+        },
+        {
+          "stage": "viewer.decode polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.parse polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.total polyline load",
+          "durationMs": 65.3
+        },
+        {
+          "stage": "viewer.artificial teeth API fetching",
+          "durationMs": 63.1
+        },
+        {
+          "stage": "viewer.case overlays",
+          "durationMs": 69.5
+        },
+        {
+          "stage": "viewer.case assets (on demand)",
+          "durationMs": 9087.7
+        }
+      ],
+      "stages": [
+        {
+          "stage": "mesh API data loading",
+          "durationMs": 0.6,
+          "files": 0
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 0.2,
+          "files": 0
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "final scene render/update",
+          "durationMs": 1.7
+        },
+        {
+          "stage": "page/viewer initialization",
+          "durationMs": 236.1
+        },
+        {
+          "stage": "controls setup",
+          "durationMs": 1
+        },
+        {
+          "stage": "initial viewer usable",
+          "durationMs": 237.3
+        },
+        {
+          "stage": "total viewer load",
+          "durationMs": 244.3
+        },
+        {
+          "stage": "framework/denture mesh loading",
+          "durationMs": 436.1
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 248.8,
+          "files": 2
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 248.5
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "fetch polylines",
+          "durationMs": 64.9
+        },
+        {
+          "stage": "normalize polyline response",
+          "durationMs": 0.1
+        },
+        {
+          "stage": "decode polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "parse polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "total polyline load",
+          "durationMs": 65.3
+        },
+        {
+          "stage": "artificial teeth API fetching",
+          "durationMs": 63.1,
+          "endpoint": "/toothPlacementData/get"
+        },
+        {
+          "stage": "case overlays",
+          "durationMs": 69.5
+        },
+        {
+          "stage": "case assets (on demand)",
+          "durationMs": 9087.7
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 1096.7000000476837,
+          "duration": 382
+        },
+        {
+          "start": 4940.799999952316,
+          "duration": 85
+        },
+        {
+          "start": 10298.799999952316,
+          "duration": 259
+        },
+        {
+          "start": 10558.799999952316,
+          "duration": 56
+        }
+      ],
+      "heap": 87993068,
+      "pageErrors": []
+    },
+    {
+      "label": "baseline",
+      "size": 5,
+      "rep": 3,
+      "mobileViewport": true,
+      "entryMs": 1152.9274000000005,
+      "firstScanMs": 9278.330399999999,
+      "allReadyMs": 9278.3321,
+      "timings": [
+        {
+          "stage": "api.headers",
+          "durationMs": 3129.9,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "9094c89c-8d68-45ef-9af4-7e0422587fd1",
+          "serverTiming": "app;dur=3109.04, db_wait;dur=0.00, db_query;dur=0.00"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 77.4,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "9094c89c-8d68-45ef-9af4-7e0422587fd1",
+          "serverTiming": "app;dur=3109.04, db_wait;dur=0.00, db_query;dur=0.00",
+          "ok": true,
+          "totalMs": 3207.7
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 32.4,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/parameterisation/mesh/getall",
+          "status": 404,
+          "requestId": "58432fa1-93f5-4d18-86c2-33147eb36116",
+          "serverTiming": "app;dur=14.25, db_wait;dur=0.51, db_query;dur=10.48"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 222.4,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "ff44635e-e777-4823-9984-0bde055c6172",
+          "serverTiming": "app;dur=195.88, db_wait;dur=0.27, db_query;dur=67.30"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 4988.6,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "ff44635e-e777-4823-9984-0bde055c6172",
+          "serverTiming": "app;dur=195.88, db_wait;dur=0.27, db_query;dur=67.30",
+          "ok": true,
+          "totalMs": 5211.3
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 35.1,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/surface/getall",
+          "status": 404,
+          "requestId": "87773150-981c-4347-beff-cf424b3e0ee7",
+          "serverTiming": "app;dur=15.14, db_wait;dur=0.35, db_query;dur=10.50"
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 29.9
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 94.4
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 16.7
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 10.2,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 162.2,
+          "decodeMs": 10.5,
+          "parseMs": 151.2,
+          "addMs": 0.1
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 122.8
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 82.2
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 8.2
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 4,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 235.9,
+          "decodeMs": 18.5,
+          "parseMs": 217.2,
+          "addMs": 0.1
+        },
+        {
+          "stage": "viewer.mesh decode/parse/render",
+          "durationMs": 398.6
+        },
+        {
+          "stage": "viewer.load jaw mesh",
+          "durationMs": 398.1
+        },
+        {
+          "stage": "viewer.load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 63.7,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/polylines/getall",
+          "status": 404,
+          "requestId": "6dc22a00-31c5-40e7-9d7e-c6961c7085fd",
+          "serverTiming": "app;dur=11.06, db_wait;dur=0.27, db_query;dur=7.31"
+        },
+        {
+          "stage": "viewer.fetch polylines",
+          "durationMs": 66.2
+        },
+        {
+          "stage": "viewer.normalize polyline response",
+          "durationMs": 0.2
+        },
+        {
+          "stage": "viewer.decode polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.parse polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.total polyline load",
+          "durationMs": 66.5
+        },
+        {
+          "stage": "viewer.artificial teeth API fetching",
+          "durationMs": 61.4
+        },
+        {
+          "stage": "viewer.case overlays",
+          "durationMs": 70.4
+        },
+        {
+          "stage": "viewer.case assets (on demand)",
+          "durationMs": 9038
+        }
+      ],
+      "stages": [
+        {
+          "stage": "mesh API data loading",
+          "durationMs": 0.6,
+          "files": 0
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 0.2,
+          "files": 0
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "final scene render/update",
+          "durationMs": 1.5
+        },
+        {
+          "stage": "page/viewer initialization",
+          "durationMs": 146.7
+        },
+        {
+          "stage": "controls setup",
+          "durationMs": 0.9
+        },
+        {
+          "stage": "initial viewer usable",
+          "durationMs": 147.7
+        },
+        {
+          "stage": "total viewer load",
+          "durationMs": 164.7
+        },
+        {
+          "stage": "framework/denture mesh loading",
+          "durationMs": 431.8
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 398.6,
+          "files": 2
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 398.1
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "fetch polylines",
+          "durationMs": 66.2
+        },
+        {
+          "stage": "normalize polyline response",
+          "durationMs": 0.2
+        },
+        {
+          "stage": "decode polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "parse polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "total polyline load",
+          "durationMs": 66.5
+        },
+        {
+          "stage": "artificial teeth API fetching",
+          "durationMs": 61.4,
+          "endpoint": "/toothPlacementData/get"
+        },
+        {
+          "stage": "case overlays",
+          "durationMs": 70.4
+        },
+        {
+          "stage": "case assets (on demand)",
+          "durationMs": 9038
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 4406.399999856949,
+          "duration": 77
+        },
+        {
+          "start": 9762.799999952316,
+          "duration": 412
+        }
+      ],
+      "heap": 110670059,
+      "pageErrors": []
+    },
+    {
+      "label": "candidate",
+      "size": 5,
+      "rep": 3,
+      "mobileViewport": true,
+      "entryMs": 736.4889000000039,
+      "firstScanMs": 6375.50650000001,
+      "allReadyMs": 6381.9653000000035,
+      "timings": [
+        {
+          "stage": "api.headers",
+          "durationMs": 36.9,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/parameterisation/mesh/getall",
+          "status": 404,
+          "requestId": "0d5d28b6-368d-4e58-b4f7-bcd0ff01bb70",
+          "serverTiming": "app;dur=10.12, db_wait;dur=0.43, db_query;dur=6.64"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 224.4,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "65aacc21-efbd-4922-ad04-d04fdfe32ec7",
+          "serverTiming": "app;dur=200.65, db_wait;dur=0.45, db_query;dur=78.71"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 3222.8,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "1f6b0922-f196-4f02-b3f4-6dde4976ca4d",
+          "serverTiming": "app;dur=3181.40, db_wait;dur=0.00, db_query;dur=0.00"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 945.9,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "1f6b0922-f196-4f02-b3f4-6dde4976ca4d",
+          "serverTiming": "app;dur=3181.40, db_wait;dur=0.00, db_query;dur=0.00",
+          "ok": true,
+          "totalMs": 4169.1
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 5508.4,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "65aacc21-efbd-4922-ad04-d04fdfe32ec7",
+          "serverTiming": "app;dur=200.65, db_wait;dur=0.45, db_query;dur=78.71",
+          "ok": true,
+          "totalMs": 5733.2
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 30.6,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/surface/getall",
+          "status": 404,
+          "requestId": "f565c164-12ec-4ba3-a8f1-0df7e2080585",
+          "serverTiming": "app;dur=13.40, db_wait;dur=0.45, db_query;dur=10.01"
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 41.2
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 96.2
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 16.2
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 7.3,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 175.3,
+          "decodeMs": 13.5,
+          "parseMs": 161.1,
+          "addMs": 0.1
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 22.7
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 108.5
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 10.8
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 4.4,
+          "vertices": 52441
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 158.2,
+          "decodeMs": 11.5,
+          "parseMs": 146.5,
+          "addMs": 0.1
+        },
+        {
+          "stage": "viewer.mesh decode/parse/render",
+          "durationMs": 333.7
+        },
+        {
+          "stage": "viewer.load jaw mesh",
+          "durationMs": 333.5
+        },
+        {
+          "stage": "viewer.load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.case assets (on demand)",
+          "durationMs": 6160.4
+        },
+        {
+          "stage": "viewer.first scan frame",
+          "durationMs": 6200.7
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 74.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/polylines/getall",
+          "status": 404,
+          "requestId": "16a30fd4-bf8b-4465-9c3d-34e0ac48db3b",
+          "serverTiming": "app;dur=11.77, db_wait;dur=0.47, db_query;dur=8.18"
+        },
+        {
+          "stage": "viewer.fetch polylines",
+          "durationMs": 78.2
+        },
+        {
+          "stage": "viewer.normalize polyline response",
+          "durationMs": 0.3
+        },
+        {
+          "stage": "viewer.decode polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.parse polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.total polyline load",
+          "durationMs": 78.5
+        },
+        {
+          "stage": "viewer.artificial teeth API fetching",
+          "durationMs": 73.9
+        },
+        {
+          "stage": "viewer.case overlays",
+          "durationMs": 82.1
+        },
+        {
+          "stage": "viewer.case heatmaps ready",
+          "durationMs": 6297
+        }
+      ],
+      "stages": [
+        {
+          "stage": "mesh API data loading",
+          "durationMs": 1.4,
+          "files": 0
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 0.4,
+          "files": 0
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "final scene render/update",
+          "durationMs": 1.9
+        },
+        {
+          "stage": "page/viewer initialization",
+          "durationMs": 184.8
+        },
+        {
+          "stage": "controls setup",
+          "durationMs": 1.1
+        },
+        {
+          "stage": "initial viewer usable",
+          "durationMs": 186
+        },
+        {
+          "stage": "total viewer load",
+          "durationMs": 188.1
+        },
+        {
+          "stage": "framework/denture mesh loading",
+          "durationMs": 111
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 333.7,
+          "files": 2
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 333.5
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "case assets (on demand)",
+          "durationMs": 6160.4
+        },
+        {
+          "stage": "first scan frame",
+          "durationMs": 6200.7
+        },
+        {
+          "stage": "fetch polylines",
+          "durationMs": 78.2
+        },
+        {
+          "stage": "normalize polyline response",
+          "durationMs": 0.3
+        },
+        {
+          "stage": "decode polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "parse polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "total polyline load",
+          "durationMs": 78.5
+        },
+        {
+          "stage": "artificial teeth API fetching",
+          "durationMs": 73.9,
+          "endpoint": "/toothPlacementData/get"
+        },
+        {
+          "stage": "case overlays",
+          "durationMs": 82.1
+        },
+        {
+          "stage": "case heatmaps ready",
+          "durationMs": 6297
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 733.5999999046326,
+          "duration": 170
+        },
+        {
+          "start": 5111.399999856949,
+          "duration": 71
+        },
+        {
+          "start": 6762.699999809265,
+          "duration": 367
+        }
+      ],
+      "heap": 47688235,
+      "pageErrors": []
+    },
+    {
+      "label": "baseline",
+      "size": 20,
+      "rep": 1,
+      "mobileViewport": false,
+      "entryMs": 982.1428000000014,
+      "firstScanMs": 38018.850900000005,
+      "allReadyMs": 38018.85309999999,
+      "timings": [
+        {
+          "stage": "api.headers",
+          "durationMs": 11443,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "d7ae4fde-f06d-4e2d-b21a-b1634a1f87d4",
+          "serverTiming": "app;dur=11415.23, db_wait;dur=0.00, db_query;dur=0.00"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 905.3,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "d7ae4fde-f06d-4e2d-b21a-b1634a1f87d4",
+          "serverTiming": "app;dur=11415.23, db_wait;dur=0.00, db_query;dur=0.00",
+          "ok": true,
+          "totalMs": 12348.8
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 67.3,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/parameterisation/mesh/getall",
+          "status": 404,
+          "requestId": "b8d564cd-12e7-4fc9-a29c-27d689a07f8c",
+          "serverTiming": "app;dur=11.35, db_wait;dur=0.21, db_query;dur=8.20"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 875.9,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "96cae779-c390-4802-822f-461460c93a15",
+          "serverTiming": "app;dur=813.12, db_wait;dur=0.25, db_query;dur=324.27"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 22875.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "96cae779-c390-4802-822f-461460c93a15",
+          "serverTiming": "app;dur=813.12, db_wait;dur=0.25, db_query;dur=324.27",
+          "ok": true,
+          "totalMs": 23752
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 42.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/surface/getall",
+          "status": 404,
+          "requestId": "345d58b0-7ae1-482f-a8bf-59d65d7cec26",
+          "serverTiming": "app;dur=15.50, db_wait;dur=0.44, db_query;dur=11.48"
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 71.4
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 546.4
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 63.1
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 28.2,
+          "vertices": 209764
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 757.2,
+          "decodeMs": 47.5,
+          "parseMs": 709.3,
+          "addMs": 0.1
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 86.5
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 367
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 65.5
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 23.4,
+          "vertices": 209764
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 587.7,
+          "decodeMs": 45.1,
+          "parseMs": 542.4,
+          "addMs": 0.1
+        },
+        {
+          "stage": "viewer.mesh decode/parse/render",
+          "durationMs": 1345
+        },
+        {
+          "stage": "viewer.load jaw mesh",
+          "durationMs": 1344.9
+        },
+        {
+          "stage": "viewer.load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 96.2,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/polylines/getall",
+          "status": 404,
+          "requestId": "746fe6a5-2da5-4fd2-b1f7-d5de0df8a822",
+          "serverTiming": "app;dur=12.40, db_wait;dur=0.21, db_query;dur=9.27"
+        },
+        {
+          "stage": "viewer.fetch polylines",
+          "durationMs": 98.5
+        },
+        {
+          "stage": "viewer.normalize polyline response",
+          "durationMs": 0.2
+        },
+        {
+          "stage": "viewer.decode polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.parse polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.total polyline load",
+          "durationMs": 98.9
+        },
+        {
+          "stage": "viewer.artificial teeth API fetching",
+          "durationMs": 94.1
+        },
+        {
+          "stage": "viewer.case overlays",
+          "durationMs": 102.1
+        },
+        {
+          "stage": "viewer.case assets (on demand)",
+          "durationMs": 37932
+        }
+      ],
+      "stages": [
+        {
+          "stage": "mesh API data loading",
+          "durationMs": 0.6,
+          "files": 0
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 0.1,
+          "files": 0
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "final scene render/update",
+          "durationMs": 1.7
+        },
+        {
+          "stage": "page/viewer initialization",
+          "durationMs": 203.1
+        },
+        {
+          "stage": "controls setup",
+          "durationMs": 1.5
+        },
+        {
+          "stage": "initial viewer usable",
+          "durationMs": 204.6
+        },
+        {
+          "stage": "total viewer load",
+          "durationMs": 212
+        },
+        {
+          "stage": "framework/denture mesh loading",
+          "durationMs": 178
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 1345,
+          "files": 2
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 1344.9
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "fetch polylines",
+          "durationMs": 98.5
+        },
+        {
+          "stage": "normalize polyline response",
+          "durationMs": 0.2
+        },
+        {
+          "stage": "decode polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "parse polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "total polyline load",
+          "durationMs": 98.9
+        },
+        {
+          "stage": "artificial teeth API fetching",
+          "durationMs": 94.1,
+          "endpoint": "/toothPlacementData/get"
+        },
+        {
+          "stage": "case overlays",
+          "durationMs": 102.1
+        },
+        {
+          "stage": "case assets (on demand)",
+          "durationMs": 37932
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 977.5999999046326,
+          "duration": 340
+        },
+        {
+          "start": 13709,
+          "duration": 236
+        },
+        {
+          "start": 37704.59999990463,
+          "duration": 56
+        },
+        {
+          "start": 37836.09999990463,
+          "duration": 1365
+        },
+        {
+          "start": 39202,
+          "duration": 74
+        }
+      ],
+      "heap": 410712904,
+      "pageErrors": []
+    },
+    {
+      "label": "candidate",
+      "size": 20,
+      "rep": 1,
+      "mobileViewport": false,
+      "entryMs": 1059.867499999993,
+      "firstScanMs": 28350.2004,
+      "allReadyMs": 28367.4216,
+      "timings": [
+        {
+          "stage": "api.headers",
+          "durationMs": 44.9,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/parameterisation/mesh/getall",
+          "status": 404,
+          "requestId": "fcf9c018-b95a-45bb-9d1f-89618ca6238a",
+          "serverTiming": "app;dur=13.19, db_wait;dur=0.61, db_query;dur=9.41"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 844,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "46b5da72-19c9-4e42-8798-d71d4d57e8dd",
+          "serverTiming": "app;dur=786.75, db_wait;dur=0.66, db_query;dur=337.07"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 11375.4,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "07ad5e70-26da-4748-967e-72ea6fa1d4fb",
+          "serverTiming": "app;dur=11344.88, db_wait;dur=0.00, db_query;dur=0.00"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 3846.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "07ad5e70-26da-4748-967e-72ea6fa1d4fb",
+          "serverTiming": "app;dur=11344.88, db_wait;dur=0.00, db_query;dur=0.00",
+          "ok": true,
+          "totalMs": 15222.1
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 25803.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "46b5da72-19c9-4e42-8798-d71d4d57e8dd",
+          "serverTiming": "app;dur=786.75, db_wait;dur=0.66, db_query;dur=337.07",
+          "ok": true,
+          "totalMs": 26647.8
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 35.3,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/surface/getall",
+          "status": 404,
+          "requestId": "74b05c2a-1316-4a1d-8a3a-068d25e5ad24",
+          "serverTiming": "app;dur=14.37, db_wait;dur=0.36, db_query;dur=10.02"
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 93.1
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 401.5
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 46.7
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 43.7,
+          "vertices": 209764
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 635.3,
+          "decodeMs": 49.8,
+          "parseMs": 585.2,
+          "addMs": 0.1
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 102.6
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 377
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 77.7
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 81.9,
+          "vertices": 209764
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 729,
+          "decodeMs": 89.4,
+          "parseMs": 639.4,
+          "addMs": 0.1
+        },
+        {
+          "stage": "viewer.mesh decode/parse/render",
+          "durationMs": 1364.7
+        },
+        {
+          "stage": "viewer.load jaw mesh",
+          "durationMs": 1364.3
+        },
+        {
+          "stage": "viewer.load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.case assets (on demand)",
+          "durationMs": 28110.9
+        },
+        {
+          "stage": "viewer.first scan frame",
+          "durationMs": 28179.5
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 95.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/polylines/getall",
+          "status": 404,
+          "requestId": "97b278e2-530b-4473-bf7d-822ff186fca7",
+          "serverTiming": "app;dur=14.23, db_wait;dur=0.21, db_query;dur=11.16"
+        },
+        {
+          "stage": "viewer.fetch polylines",
+          "durationMs": 100.8
+        },
+        {
+          "stage": "viewer.normalize polyline response",
+          "durationMs": 0.2
+        },
+        {
+          "stage": "viewer.decode polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.parse polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.total polyline load",
+          "durationMs": 101.1
+        },
+        {
+          "stage": "viewer.artificial teeth API fetching",
+          "durationMs": 92.1
+        },
+        {
+          "stage": "viewer.case overlays",
+          "durationMs": 104.1
+        },
+        {
+          "stage": "viewer.case heatmaps ready",
+          "durationMs": 28308.3
+        }
+      ],
+      "stages": [
+        {
+          "stage": "mesh API data loading",
+          "durationMs": 0.6,
+          "files": 0
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 0.2,
+          "files": 0
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "final scene render/update",
+          "durationMs": 2
+        },
+        {
+          "stage": "page/viewer initialization",
+          "durationMs": 205.4
+        },
+        {
+          "stage": "controls setup",
+          "durationMs": 1.7
+        },
+        {
+          "stage": "initial viewer usable",
+          "durationMs": 207.1
+        },
+        {
+          "stage": "total viewer load",
+          "durationMs": 209.1
+        },
+        {
+          "stage": "framework/denture mesh loading",
+          "durationMs": 194.2
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 1364.7,
+          "files": 2
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 1364.3
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "case assets (on demand)",
+          "durationMs": 28110.9
+        },
+        {
+          "stage": "first scan frame",
+          "durationMs": 28179.5
+        },
+        {
+          "stage": "fetch polylines",
+          "durationMs": 100.8
+        },
+        {
+          "stage": "normalize polyline response",
+          "durationMs": 0.2
+        },
+        {
+          "stage": "decode polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "parse polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "total polyline load",
+          "durationMs": 101.1
+        },
+        {
+          "stage": "artificial teeth API fetching",
+          "durationMs": 92.1,
+          "endpoint": "/toothPlacementData/get"
+        },
+        {
+          "stage": "case overlays",
+          "durationMs": 104.1
+        },
+        {
+          "stage": "case heatmaps ready",
+          "durationMs": 28308.3
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 1057.5,
+          "duration": 258
+        },
+        {
+          "start": 16575.5,
+          "duration": 206
+        },
+        {
+          "start": 27986.599999904633,
+          "duration": 57
+        },
+        {
+          "start": 28085.200000047684,
+          "duration": 1440
+        }
+      ],
+      "heap": 448712633,
+      "pageErrors": []
+    },
+    {
+      "label": "candidate",
+      "size": 20,
+      "rep": 2,
+      "mobileViewport": false,
+      "entryMs": 847.1880999999994,
+      "firstScanMs": 27167.76390000002,
+      "allReadyMs": 27193.243600000016,
+      "timings": [
+        {
+          "stage": "api.headers",
+          "durationMs": 41.6,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/parameterisation/mesh/getall",
+          "status": 404,
+          "requestId": "e7b4c8c9-cb74-4084-90fd-3704a240ef8f",
+          "serverTiming": "app;dur=10.21, db_wait;dur=0.29, db_query;dur=6.86"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 951.2,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "1c05bd19-50c6-4387-b716-cf9d5cfc466d",
+          "serverTiming": "app;dur=901.34, db_wait;dur=0.27, db_query;dur=376.40"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 11733.8,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "4918c1a7-161d-406c-a475-a9394b6b9027",
+          "serverTiming": "app;dur=11702.47, db_wait;dur=0.00, db_query;dur=0.00"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 3802.8,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "4918c1a7-161d-406c-a475-a9394b6b9027",
+          "serverTiming": "app;dur=11702.47, db_wait;dur=0.00, db_query;dur=0.00",
+          "ok": true,
+          "totalMs": 15536.9
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 24733.4,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "1c05bd19-50c6-4387-b716-cf9d5cfc466d",
+          "serverTiming": "app;dur=901.34, db_wait;dur=0.27, db_query;dur=376.40",
+          "ok": true,
+          "totalMs": 25684.9
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 36,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/surface/getall",
+          "status": 404,
+          "requestId": "adf7d1cf-c9f5-4551-a44e-f51a825fc060",
+          "serverTiming": "app;dur=13.60, db_wait;dur=0.55, db_query;dur=9.82"
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 90.9
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 389.1
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 73.2
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 32.8,
+          "vertices": 209764
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 629.3,
+          "decodeMs": 42.7,
+          "parseMs": 586,
+          "addMs": 0.1
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 58.6
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 316.7
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 47.9
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 26.7,
+          "vertices": 209764
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 490,
+          "decodeMs": 39.2,
+          "parseMs": 450,
+          "addMs": 0.7
+        },
+        {
+          "stage": "viewer.mesh decode/parse/render",
+          "durationMs": 1119.5
+        },
+        {
+          "stage": "viewer.load jaw mesh",
+          "durationMs": 1119.3
+        },
+        {
+          "stage": "viewer.load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.case assets (on demand)",
+          "durationMs": 26904.1
+        },
+        {
+          "stage": "viewer.first scan frame",
+          "durationMs": 26966.2
+        },
+        {
+          "stage": "viewer.artificial teeth API fetching",
+          "durationMs": 108.9
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 117.2,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/polylines/getall",
+          "status": 404,
+          "requestId": "963ff53e-c8ae-4f53-95ca-a95b9a0c03d3",
+          "serverTiming": "app;dur=11.49, db_wait;dur=0.20, db_query;dur=9.01"
+        },
+        {
+          "stage": "viewer.fetch polylines",
+          "durationMs": 122.6
+        },
+        {
+          "stage": "viewer.normalize polyline response",
+          "durationMs": 0.1
+        },
+        {
+          "stage": "viewer.decode polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.parse polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.total polyline load",
+          "durationMs": 122.8
+        },
+        {
+          "stage": "viewer.case overlays",
+          "durationMs": 123.5
+        },
+        {
+          "stage": "viewer.case heatmaps ready",
+          "durationMs": 27121.8
+        }
+      ],
+      "stages": [
+        {
+          "stage": "mesh API data loading",
+          "durationMs": 0.5,
+          "files": 0
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 0.1,
+          "files": 0
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "final scene render/update",
+          "durationMs": 2.4
+        },
+        {
+          "stage": "page/viewer initialization",
+          "durationMs": 226.9
+        },
+        {
+          "stage": "controls setup",
+          "durationMs": 1.5
+        },
+        {
+          "stage": "initial viewer usable",
+          "durationMs": 228.4
+        },
+        {
+          "stage": "total viewer load",
+          "durationMs": 230.3
+        },
+        {
+          "stage": "framework/denture mesh loading",
+          "durationMs": 48.2
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 1119.5,
+          "files": 2
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 1119.3
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "case assets (on demand)",
+          "durationMs": 26904.1
+        },
+        {
+          "stage": "first scan frame",
+          "durationMs": 26966.2
+        },
+        {
+          "stage": "artificial teeth API fetching",
+          "durationMs": 108.9,
+          "endpoint": "/toothPlacementData/get"
+        },
+        {
+          "stage": "fetch polylines",
+          "durationMs": 122.6
+        },
+        {
+          "stage": "normalize polyline response",
+          "durationMs": 0.1
+        },
+        {
+          "stage": "decode polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "parse polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "total polyline load",
+          "durationMs": 122.8
+        },
+        {
+          "stage": "case overlays",
+          "durationMs": 123.5
+        },
+        {
+          "stage": "case heatmaps ready",
+          "durationMs": 27121.8
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 841.1000001430511,
+          "duration": 263
+        },
+        {
+          "start": 16675.799999952316,
+          "duration": 227
+        },
+        {
+          "start": 26813.10000014305,
+          "duration": 51
+        },
+        {
+          "start": 26910.900000095367,
+          "duration": 1188
+        },
+        {
+          "start": 28102,
+          "duration": 53
+        }
+      ],
+      "heap": 449209410,
+      "pageErrors": []
+    },
+    {
+      "label": "baseline",
+      "size": 20,
+      "rep": 2,
+      "mobileViewport": false,
+      "entryMs": 1204.2547999999952,
+      "firstScanMs": 37788.53880000001,
+      "allReadyMs": 37788.54080000002,
+      "timings": [
+        {
+          "stage": "api.headers",
+          "durationMs": 11111.1,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "220ba4f7-4785-4eec-8a25-415759413596",
+          "serverTiming": "app;dur=11082.94, db_wait;dur=0.00, db_query;dur=0.00"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 906.1,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/dll/compute-occlusion",
+          "status": 200,
+          "requestId": "220ba4f7-4785-4eec-8a25-415759413596",
+          "serverTiming": "app;dur=11082.94, db_wait;dur=0.00, db_query;dur=0.00",
+          "ok": true,
+          "totalMs": 12017.5
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 54.8,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/parameterisation/mesh/getall",
+          "status": 404,
+          "requestId": "37a1d5cb-7a24-4554-ab53-29b48d758ffe",
+          "serverTiming": "app;dur=10.81, db_wait;dur=0.37, db_query;dur=7.35"
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 821.5,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "dc4363b5-d40d-440f-900b-b995ac54a49a",
+          "serverTiming": "app;dur=765.50, db_wait;dur=0.20, db_query;dur=336.11"
+        },
+        {
+          "stage": "api.body-json",
+          "durationMs": 22812,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/stl/get",
+          "status": 200,
+          "requestId": "dc4363b5-d40d-440f-900b-b995ac54a49a",
+          "serverTiming": "app;dur=765.50, db_wait;dur=0.20, db_query;dur=336.11",
+          "ok": true,
+          "totalMs": 23634.1
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 34.1,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/surface/getall",
+          "status": 404,
+          "requestId": "ddd5d55d-b744-4b43-bdf7-c2f9d6cad259",
+          "serverTiming": "app;dur=12.73, db_wait;dur=0.34, db_query;dur=9.57"
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 80.2
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 582.2
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 52.1
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 28.4,
+          "vertices": 209764
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 781.5,
+          "decodeMs": 38.1,
+          "parseMs": 743,
+          "addMs": 0
+        },
+        {
+          "stage": "mesh.stl-parse",
+          "durationMs": 87.2
+        },
+        {
+          "stage": "mesh.vertex-weld",
+          "durationMs": 490.5
+        },
+        {
+          "stage": "mesh.normals",
+          "durationMs": 95.8
+        },
+        {
+          "stage": "mesh.colors-and-clones",
+          "durationMs": 65.3,
+          "vertices": 209764
+        },
+        {
+          "stage": "viewer.mesh",
+          "durationMs": 780.5,
+          "decodeMs": 41.1,
+          "parseMs": 739.2,
+          "addMs": 0.2
+        },
+        {
+          "stage": "viewer.mesh decode/parse/render",
+          "durationMs": 1562.4
+        },
+        {
+          "stage": "viewer.load jaw mesh",
+          "durationMs": 1562
+        },
+        {
+          "stage": "viewer.load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "api.headers",
+          "durationMs": 110,
+          "endpoint": "https://api.smartrpdai.com/api/smartrpd/polylines/getall",
+          "status": 404,
+          "requestId": "f458a1cc-bf8d-44b9-9e37-8f37492397fc",
+          "serverTiming": "app;dur=10.72, db_wait;dur=0.32, db_query;dur=7.82"
+        },
+        {
+          "stage": "viewer.fetch polylines",
+          "durationMs": 114.4
+        },
+        {
+          "stage": "viewer.normalize polyline response",
+          "durationMs": 0.2
+        },
+        {
+          "stage": "viewer.decode polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.parse polylines",
+          "durationMs": 0
+        },
+        {
+          "stage": "viewer.total polyline load",
+          "durationMs": 114.7
+        },
+        {
+          "stage": "viewer.artificial teeth API fetching",
+          "durationMs": 108.3
+        },
+        {
+          "stage": "viewer.case overlays",
+          "durationMs": 124.1
+        },
+        {
+          "stage": "viewer.case assets (on demand)",
+          "durationMs": 37709.1
+        }
+      ],
+      "stages": [
+        {
+          "stage": "mesh API data loading",
+          "durationMs": 0.5,
+          "files": 0
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 0.2,
+          "files": 0
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "final scene render/update",
+          "durationMs": 2
+        },
+        {
+          "stage": "page/viewer initialization",
+          "durationMs": 218
+        },
+        {
+          "stage": "controls setup",
+          "durationMs": 1.6
+        },
+        {
+          "stage": "initial viewer usable",
+          "durationMs": 219.6
+        },
+        {
+          "stage": "total viewer load",
+          "durationMs": 227.5
+        },
+        {
+          "stage": "framework/denture mesh loading",
+          "durationMs": 404.7
+        },
+        {
+          "stage": "mesh decode/parse/render",
+          "durationMs": 1562.4,
+          "files": 2
+        },
+        {
+          "stage": "load jaw mesh",
+          "durationMs": 1562
+        },
+        {
+          "stage": "load framework/denture mesh",
+          "durationMs": 0
+        },
+        {
+          "stage": "fetch polylines",
+          "durationMs": 114.4
+        },
+        {
+          "stage": "normalize polyline response",
+          "durationMs": 0.2
+        },
+        {
+          "stage": "decode polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "parse polylines",
+          "durationMs": 0,
+          "count": 0
+        },
+        {
+          "stage": "total polyline load",
+          "durationMs": 114.7
+        },
+        {
+          "stage": "artificial teeth API fetching",
+          "durationMs": 108.3,
+          "endpoint": "/toothPlacementData/get"
+        },
+        {
+          "stage": "case overlays",
+          "durationMs": 124.1
+        },
+        {
+          "stage": "case assets (on demand)",
+          "durationMs": 37709.1
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 1201.0999999046326,
+          "duration": 360
+        },
+        {
+          "start": 13623.299999952316,
+          "duration": 237
+        },
+        {
+          "start": 37495.299999952316,
+          "duration": 50
+        },
+        {
+          "start": 37600.09999990463,
+          "duration": 1612
+        },
+        {
+          "start": 39212.299999952316,
+          "duration": 82
+        }
+      ],
+      "heap": 408941830,
+      "pageErrors": []
+    }
+  ],
+  "errors": [],
+  "productionCalls": 0,
+  "browser": "159.0.8154.59",
+  "finishedUtc": "2026-12-28T08:33:40.172Z"
+}

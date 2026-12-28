@@ -2,6 +2,8 @@
 import * as THREE from "three";
 import { getAppBasePath } from "../js/shared/pageContext.js";
 import { recordTiming } from "../js/shared/performanceTiming.js";
+import { readFileManifest } from '../js/shared/fileManifest.js';
+import { applyDeferredJawHeatmaps } from './deferredJawHeatmaps.js';
 import { readShareToken } from "../js/shared/shareSession.js";
 import { reportCaseActivity } from "../js/shared/caseActivitySignal.js";
 // To allow for the camera to move around the scene
@@ -5436,6 +5438,35 @@ function removeViewerLoadingScreen() {
   // load hidden behind the 3D button. Both stay in memory, so switching is instant.
   const designSlotMeshes = [];
   const designSlotPayloads = new Map();
+  const loadedSlotVersions = new Map();
+  let slotManifest = null;
+  let slotManifestUnavailable = false;
+  let slotManifestChecking = false;
+  let manifestRequest = null;
+  let designFilesStale = false;
+  async function refreshViewerManifest() {
+    slotManifestChecking = true;
+    slotManifestUnavailable = true;
+    refreshUploadPromptSlots();
+    try {
+      const value = await (manifestRequest ||= readFileManifest(paramValue).finally(() => { manifestRequest = null; }));
+      if (window.__caseAccess?.state === 'blocked') return null;
+      slotManifest = value;
+      slotManifestChecking = false;
+      slotManifestUnavailable = false;
+      if (value) designFilesStale = value.slots.some(file =>
+        loadedSlotVersions.has(file.slotNumber)
+          ? loadedSlotVersions.get(file.slotNumber) !== file.version
+          : file.occupied);
+      refreshUploadPromptSlots();
+      return value;
+    } catch (error) {
+      slotManifestChecking = false;
+      slotManifestUnavailable = true;
+      refreshUploadPromptSlots();
+      throw error;
+    }
+  }
   let designSlotOcclusionPromise = null;
   let designViewActive = false;
 
@@ -6186,8 +6217,9 @@ function removeViewerLoadingScreen() {
   // Fetches the uploads on first use, then it is just a visibility flip. False
   // when the case has none, so the caller offers the upload affordance instead.
   async function showDesignView({ silent = false } = {}) {
-    if (!designSlotMeshes.length) {
-      const loaded = await loadAllSTLSlots({ silent });
+    const manifest = await refreshViewerManifest();
+    if (!designSlotMeshes.length || designFilesStale) {
+      const loaded = await loadAllSTLSlots({ silent, manifest });
       if (!loaded) return false;
     } else {
       showDesignMeshes();
@@ -6297,6 +6329,7 @@ function removeViewerLoadingScreen() {
       await new Promise((resolve) => requestAnimationFrame(resolve));
       const mesh = await addDesignSlotMesh(slot, file.name, atob(base64));
       designSlotPayloads.set(slot, { data: base64, filename: file.name });
+      slotManifest = null;
       if (!FRAMEWORK_SLOTS.has(slot)) {
         invalidateDesignSlotOcclusion();
       }
@@ -6332,7 +6365,7 @@ function removeViewerLoadingScreen() {
   // the click path: a filled or busy slot refuses the drop.
   function wireSlotDropTarget(wrap, slot, statusEl) {
     const canAcceptDrop = () =>
-      !wrap.classList.contains("is-filled") && !wrap.classList.contains("is-busy");
+      !slotManifestUnavailable && !wrap.classList.contains("is-filled") && !wrap.classList.contains("is-busy");
 
     wrap.addEventListener("dragover", (event) => {
       event.preventDefault();
@@ -6357,9 +6390,12 @@ function removeViewerLoadingScreen() {
     });
   }
 
-  // Which slot numbers already hold a file, from the meshes themselves — a slot
-  // is occupied exactly when something is rendered for it.
+  // Prefer fresh metadata, including files another client saved since this view loaded.
   function getUploadedSlotName(slot) {
+    if (slotManifest) {
+      const file = slotManifest.slots.find(file => file.slotNumber === slot);
+      return file?.occupied ? file.filename || '3D file' : null;
+    }
     return designSlotMeshes.find((mesh) => mesh.userData?.designSlot === slot)
       ?.userData?.sourceFilename;
   }
@@ -6451,7 +6487,7 @@ function removeViewerLoadingScreen() {
       const deleteBtn = wrap.querySelector(".dup-slot-delete");
 
       wrap.classList.toggle("is-filled", Boolean(filename));
-      tile.disabled = Boolean(filename);
+      tile.disabled = Boolean(filename) || slotManifestUnavailable;
       tile.title = filename ? `${label}: ${filename}` : `Upload ${label}`;
       tile.setAttribute(
         "aria-label",
@@ -6478,7 +6514,9 @@ function removeViewerLoadingScreen() {
     }
     const sub = prompt.querySelector(".dup-sub");
     if (sub) {
-      sub.textContent = anyUploaded
+      sub.textContent = slotManifestUnavailable
+        ? (slotManifestChecking ? "Checking file availability…" : "Unable to check files. Close and reopen this panel to retry.")
+        : anyUploaded
         ? "Add another file to an empty slot, or close this to view the design."
         : "Add an STL or PLY to a slot, or open the 3D scan.";
     }
@@ -6543,6 +6581,7 @@ function removeViewerLoadingScreen() {
       }
       rebuildObjectsPanel();
       if (statusEl) statusEl.textContent = `${filename} deleted.`;
+      slotManifest = null;
     } catch (error) {
       console.error(`[viewer3D] slot ${slot} delete failed`, error);
       if (statusEl) statusEl.textContent = "Delete failed. Please try again.";
@@ -6554,7 +6593,11 @@ function removeViewerLoadingScreen() {
 
   // Four tiles, one per slot, mirroring preview3D's "Other 3D files" list. Opens
   // automatically on a case with no uploads, and on demand from the toolbar.
-  function showDesignUploadPrompt() {
+  function showDesignUploadPrompt({ revalidate = true } = {}) {
+    // Refresh occupancy without downloading files when opening upload controls.
+    if (revalidate && !document.getElementById('design-upload-prompt')) {
+      refreshViewerManifest().catch(error => console.warn('Unable to check files', error));
+    }
     if (document.getElementById("design-upload-prompt")) {
       refreshUploadPromptSlots();
       return;
@@ -6647,6 +6690,18 @@ function removeViewerLoadingScreen() {
   // Nothing here is fetched on entry: the 3D button pulls the case's mesh and
   // overlays once, after which switching views is a visibility flip.
   let caseAssetsPromise = null;
+  let caseEnrichmentPromise = null;
+  let caseLoadGeneration = 0;
+  let caseLoadInvalidated = false;
+  let firstScanRecorded = false;
+  let markScanVisible = null;
+  let scanLoadStartedAt = 0;
+  const afterPaint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const caseLoadAllowed = generation => !caseLoadInvalidated && generation === caseLoadGeneration && window.__caseAccess?.state !== 'blocked';
+  const invalidateCaseLoad = () => { caseLoadInvalidated = true; caseLoadGeneration += 1; markScanVisible?.(false); };
+  window.addEventListener('pagehide', invalidateCaseLoad, { once: true });
+  window.addEventListener('smartrpd:case-access-lost', invalidateCaseLoad);
+  window.ensureCaseHeatmaps = () => caseEnrichmentPromise;
 
   // Parameterisation meshes first, /stl/get as fallback — which also sets `stl`,
   // the flag deciding the upper jaw's orientation.
@@ -6682,26 +6737,47 @@ function removeViewerLoadingScreen() {
 
   async function loadCaseAssets() {
     const startedAt = performance.now();
+    scanLoadStartedAt = startedAt;
+    firstScanRecorded = false;
+    const generation = ++caseLoadGeneration;
+    const scanVisible = new Promise(resolve => { markScanVisible = resolve; });
     caseMeshRequested = true;
     const ownsLoadingScreen = !document.getElementById("viewer-loading-screen");
     if (ownsLoadingScreen) createViewerLoadingScreen();
     window.updateViewerLoading?.("Loading Original 3D Scan…");
 
     try {
-      // Heatmaps first: renderCaseMeshes colours the jaws from undercut_values.
-      await fetchUndercutHeatmaps();
+      // Native work runs alongside transfer, without gating the uncoloured scan.
+      const heatmaps = fetchUndercutHeatmaps();
       const fetched = await fetchCaseMeshData();
+      if (!caseLoadAllowed(generation)) return;
       window.updateViewerLoading?.("Preparing 3D scan…");
       await new Promise((resolve) => requestAnimationFrame(resolve));
       renderCaseMeshes(fetched);
-      // The design is still on screen at this point, so these land hidden (see
-      // renderCaseMeshes) and are revealed by showCaseView below.
-      window.updateViewerLoading?.("Loading design lines…");
-      await fetchAndRenderCaseOverlays(paramValue).catch((error) => {
-        console.warn("Case overlays failed to load:", error);
-      });
       if (isDesignViewActive()) hideCaseAssetsForDesign();
+      caseEnrichmentPromise = (async () => {
+        await heatmaps;
+        if (!await scanVisible || !caseLoadAllowed(generation)) return false;
+        parentObject.children.forEach(mesh => {
+          if (!mesh.isMesh || mesh.userData?.isDesignSlot || mesh.name?.includes('surface')) return;
+          const type = String(mesh.userData?.jaw_type || '');
+          const surface = type.includes('upper') ? undercut_values[1] : type.includes('lower') ? undercut_values[0] : null;
+          applyDeferredJawHeatmaps(mesh, all_mesh_mat[mesh.name], surface);
+        });
+        if (!caseLoadAllowed(generation)) return false;
+        await fetchAndRenderCaseOverlays(paramValue);
+        if (!caseLoadAllowed(generation)) return false;
+        if (isDesignViewActive()) hideCaseAssetsForDesign();
+        addViewerLoadTiming('case heatmaps ready', performance.now() - startedAt);
+        return true;
+      })().catch(error => {
+        console.warn('Case enrichment unavailable; retaining the original scan', error);
+        return false;
+      });
       addViewerLoadTiming("case assets (on demand)", performance.now() - startedAt);
+    } catch (error) {
+      markScanVisible?.(false);
+      throw error;
     } finally {
       if (ownsLoadingScreen) removeViewerLoadingScreen();
     }
@@ -6722,6 +6798,7 @@ function removeViewerLoadingScreen() {
   // Show the case's own mesh, polylines and artificial teeth (the 3D button).
   async function showCaseView() {
     await ensureCaseAssets();
+    if (!caseLoadAllowed(caseLoadGeneration)) return;
     removeDesignUploadPrompt();
     designViewActive = false;
     hideDesignMeshes();
@@ -6730,11 +6807,19 @@ function removeViewerLoadingScreen() {
     syncPolylineFocusMode();
     controls.update();
     rebuildObjectsPanel();
+    renderer.render(scene, camera);
+    await afterPaint();
+    if (!caseLoadAllowed(caseLoadGeneration)) return;
+    if (!firstScanRecorded) {
+      firstScanRecorded = true;
+      addViewerLoadTiming('first scan frame', performance.now() - scanLoadStartedAt);
+    }
+    markScanVisible?.(true);
   }
 
   // Fetches the four slots into the scene; visibility is showDesignView's job.
   // `silent` skips alerts for the automatic load on entry.
-  async function loadAllSTLSlots({ silent = false } = {}) {
+  async function loadAllSTLSlots({ silent = false, manifest } = {}) {
     const slotLoadStartedAt = performance.now();
     startViewerLoadTimer("viewer: framework/denture mesh loading");
     const apiUrl = "/stl/slot/get";
@@ -6749,6 +6834,7 @@ function removeViewerLoadingScreen() {
     designSlotMeshes.splice(0).forEach(disposeDesignSlotMesh);
     hiddenDesignMeshes.splice(0);
     designSlotPayloads.clear();
+    loadedSlotVersions.clear();
     designSlotOcclusionPromise = null;
 
     // Remove previous GUI controls if any
@@ -6771,7 +6857,7 @@ function removeViewerLoadingScreen() {
 
     // The slot manager IS the progress UI, each tile reporting its own file —
     // one pooled bar hid which file was slow and which slots the case had.
-    showDesignUploadPrompt();
+    showDesignUploadPrompt({ revalidate: false });
     const prompt = document.getElementById("design-upload-prompt");
     prompt?.classList.add("is-loading");
     setUploadPromptBusy(true);
@@ -6800,7 +6886,14 @@ function removeViewerLoadingScreen() {
     };
 
     try {
+      if (manifest === undefined) manifest = await refreshViewerManifest();
       for (let slot = 1; slot <= 4; slot++) {
+        const metadata = manifest?.slots.find(file => file.slotNumber === slot);
+        if (metadata && !metadata.occupied) {
+          loadedSlotVersions.set(slot, metadata.version);
+          clearSlotTileBusy(slot);
+          continue;
+        }
         //for (let slot = 4; slot>0; slot--){
         const payload = [authPayload, { slotNumber: slot }];
 
@@ -6834,6 +6927,7 @@ function removeViewerLoadingScreen() {
             data: slotItem.data,
             filename: slotItem.filename || `slot-${slot}.stl`,
           });
+          if (metadata) loadedSlotVersions.set(slot, metadata.version);
           // Fire the undercut survey now, alongside the mesh — not gated behind
           // the undercut button (see ensureSlotUndercutGeometry).
           const surveyPromise = ensureSlotUndercutGeometry(slot, slotItem.data);
@@ -6858,6 +6952,8 @@ function removeViewerLoadingScreen() {
       // Files arrived, so the design itself is what the user wants to see. A
       // case with none keeps the panel up — it is the upload affordance.
       if (anyLoaded) removeDesignUploadPrompt();
+      if (slotManifest) designFilesStale = slotManifest.slots.some(file =>
+        loadedSlotVersions.get(file.slotNumber) !== file.version);
     }
 
     endViewerLoadTimer("viewer: framework/denture mesh loading");

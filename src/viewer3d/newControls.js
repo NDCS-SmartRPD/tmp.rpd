@@ -1584,10 +1584,13 @@ function addVisibilityAndTransparencyControls(
           updateWorldMatrix: (...args) => mesh.updateWorldMatrix(...args),
         };
       }),
-      setMode: (mode) => {
+      setMode: async (mode) => {
+        if (mode !== 'normal') await window.ensureCaseHeatmaps?.();
+        if (window.__caseAccess?.state === 'blocked') return;
         currentMode = mode;
         const indexByMode = { normal: 0, occlusion: 1, undercut: 2 };
         applyJawMaterial(jawMeshes, materialArray, indexByMode[mode] ?? 0);
+        return currentMode;
       },
     });
 

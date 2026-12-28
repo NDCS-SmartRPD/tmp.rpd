@@ -1,0 +1,138 @@
+{
+  "startedUtc": "2026-12-28T08:35:14.758Z",
+  "note": "Same dev API/case, sequential alternating frontend order, two synthetic jaws. Software WebGL, not mobile hardware or production concurrency.",
+  "requests": [
+    {
+      "label": "external-slot-save",
+      "size": 0,
+      "endpoint": "/stl/slot/",
+      "status": 200,
+      "headersMs": 179.62029999999504,
+      "bodyMs": 1.3225000000020373,
+      "jsonMs": 0.020000000004074536,
+      "totalMs": 180.96280000000115,
+      "bytes": 19,
+      "serverTiming": "app;dur=20.91, db_wait;dur=0.20, db_query;dur=13.02"
+    }
+  ],
+  "viewers": [],
+  "errors": [],
+  "productionCalls": 0,
+  "finalViewerStages": [
+    {
+      "stage": "mesh API data loading",
+      "durationMs": 1.2,
+      "files": 0
+    },
+    {
+      "stage": "mesh decode/parse/render",
+      "durationMs": 0.5,
+      "files": 0
+    },
+    {
+      "stage": "load jaw mesh",
+      "durationMs": 0
+    },
+    {
+      "stage": "load framework/denture mesh",
+      "durationMs": 0
+    },
+    {
+      "stage": "final scene render/update",
+      "durationMs": 1.6
+    },
+    {
+      "stage": "page/viewer initialization",
+      "durationMs": 726.1
+    },
+    {
+      "stage": "controls setup",
+      "durationMs": 1
+    },
+    {
+      "stage": "initial viewer usable",
+      "durationMs": 727.1
+    },
+    {
+      "stage": "total viewer load",
+      "durationMs": 728.8
+    },
+    {
+      "stage": "framework/denture mesh loading",
+      "durationMs": 541.5
+    },
+    {
+      "stage": "mesh decode/parse/render",
+      "durationMs": 1296.2,
+      "files": 2
+    },
+    {
+      "stage": "load jaw mesh",
+      "durationMs": 1291.3
+    },
+    {
+      "stage": "load framework/denture mesh",
+      "durationMs": 0
+    },
+    {
+      "stage": "case assets (on demand)",
+      "durationMs": 25057.3
+    },
+    {
+      "stage": "first scan frame",
+      "durationMs": 25118.1
+    },
+    {
+      "stage": "fetch polylines",
+      "durationMs": 34.7
+    },
+    {
+      "stage": "normalize polyline response",
+      "durationMs": 0.2
+    },
+    {
+      "stage": "decode polylines",
+      "durationMs": 0,
+      "count": 0
+    },
+    {
+      "stage": "parse polylines",
+      "durationMs": 0,
+      "count": 0
+    },
+    {
+      "stage": "total polyline load",
+      "durationMs": 34.9
+    },
+    {
+      "stage": "artificial teeth API fetching",
+      "durationMs": 32.2,
+      "endpoint": "/toothPlacementData/get"
+    },
+    {
+      "stage": "case overlays",
+      "durationMs": 37.8
+    },
+    {
+      "stage": "case heatmaps ready",
+      "durationMs": 38818
+    },
+    {
+      "stage": "framework/denture mesh loading",
+      "durationMs": 234.5
+    }
+  ],
+  "checks": [
+    "analysis-waits-with-busy-state",
+    "deferred-occlusion-applies-and-toggle-completes",
+    "deferred-undercut-applies",
+    "external-save-refreshes-upload-metadata-without-file-read",
+    "changed-version-reloads-only-occupied-slot",
+    "uploads-disabled-while-metadata-pending",
+    "metadata-failure-does-not-advertise-empty-slots",
+    "reopen-retries-metadata-successfully"
+  ],
+  "pageErrors": [],
+  "heatmapWarnings": [],
+  "finishedUtc": "2026-12-28T08:35:59.123Z"
+}

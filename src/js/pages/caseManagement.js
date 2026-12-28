@@ -1,4 +1,5 @@
 import { timedFetch as fetch, readTimedJson, startTiming } from "../shared/performanceTiming.js";
+import { readFileManifest } from '../shared/fileManifest.js';
 import { lol } from "../shared/crypt.js";
 import { logoutSession } from '../shared/session.js';
 import { isOwnedBy, listCaseOwners } from "../shared/caseStats.js";
@@ -4613,7 +4614,7 @@ async function probeStlSlot(caseIntId, slotNumber) {
   return { occupied: true, filename: filenameFromHead(head) };
 }
 
-// Entering the slots stage. Occupancy is re-probed on every entry so a file added
+// Entering the slots stage. Metadata is revalidated on every entry so a file added
 // or deleted from the 2D page's Extra 3D tab shows up here.
 function openSlotStage() {
   const caseIntId = window.selectedCaseId;
@@ -4659,25 +4660,27 @@ async function refreshSlotOccupancy(caseIntId) {
   slotPanel.pending = new Map();
   renderSlotList();
 
-  // One request alongside the probes; the rows aren't drawn until both are in.
+  // Fetch the material alongside metadata; draw rows once both are ready.
   const materialPromise = fetchCaseJawMaterial(caseIntId);
 
-  // Sequential: the backend burst-throttles (see the enrichment breaker), and a
-  // throttled reply arrives without CORS headers, reading as a network error.
-  for (const slot of EXTRA_STL_SLOTS) {
-    try {
-      const probe = await probeStlSlot(caseIntId, slot);
+  try {
+    const manifest = await readFileManifest(caseIntId);
+    if (slotPanel.caseIntId !== caseIntId) return;
+    slotPanel.manifestVersion = manifest?.version || null;
+    for (const slot of EXTRA_STL_SLOTS) {
+      // Full-response probes are only a compatibility path for an old API.
+      const probe = manifest?.slots.find(file => file.slotNumber === slot)
+        || await probeStlSlot(caseIntId, slot);
       // The stage was re-opened on another case while this probe was in flight.
       if (slotPanel.caseIntId !== caseIntId) return;
       if (probe.occupied) {
         slotPanel.occupied.add(slot);
         slotPanel.filenames[slot] = probe.filename || "3D file";
       }
-    } catch (err) {
-      console.warn(`⚠️ /stl/slot/get probe failed for slot ${slot}`, err);
-      // An unreachable probe leaves the slot shown as free and lets the POST decide.
-      slotPanel.failed = true;
     }
+  } catch (err) {
+    console.warn('[case/files] Unable to read file availability', err);
+    slotPanel.failed = true;
   }
   const material = await materialPromise;
   if (slotPanel.caseIntId !== caseIntId) return;
@@ -4703,20 +4706,20 @@ function renderSlotList() {
     return;
   }
 
+  if (slotPanel.failed) {
+    const note = document.createElement('p');
+    note.className = 'upload-slot-note';
+    note.textContent = 'Unable to check files. Close and reopen this panel to retry.';
+    list.appendChild(note);
+    return; // Unknown availability must never be presented as an empty slot.
+  }
+
   EXTRA_STL_SLOTS.forEach((slot) => {
     if (slotPanel.uploading.has(slot)) list.appendChild(buildSlotUploadingRow(slot));
     else if (slotPanel.occupied.has(slot)) list.appendChild(buildSlotFileRow(slot));
     else if (slotPanel.pending.has(slot)) list.appendChild(buildSlotPendingRow(slot));
     else list.appendChild(buildSlotEmptyRow(slot));
   });
-
-  if (slotPanel.failed) {
-    const note = document.createElement("p");
-    note.className = "upload-slot-note";
-    note.textContent =
-      "Some slots could not be checked — one shown as free may already hold a file.";
-    list.appendChild(note);
-  }
 
   // Dismissing the dialog mid-upload would leave the user with no idea what
   // landed, so an upload in flight owns it (same rule as the preview stage).

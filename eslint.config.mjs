@@ -73,6 +73,16 @@ export default [
     },
   },
 
+  // Opt-in Node/Playwright dev checks include callbacks evaluated in the browser.
+  {
+    files: ["scripts/scan-first-dev-*.cjs"],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: "commonjs",
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
+
   // k6 load-test script, not a Jest suite — k6 injects its own globals.
   {
     files: ["__tests__/stress-test.js"],
