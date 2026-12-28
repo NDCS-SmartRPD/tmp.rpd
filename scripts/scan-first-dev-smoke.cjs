@@ -52,6 +52,8 @@ async function run(browser, webBase, label) {
       page.locator("#signin-btn").click(),
     ]);
     results.push({ site: label, check: "login", result: "passed" });
+    const detail = await apiPost("/case/get/" + fixture.caseId);
+    assert.match(detail.case_id, /^PERF_SMOKE_/);
     const id = await page.evaluate(async ({ base, caseId }) => {
       const { lol } = await import(`${base}/src/js/shared/crypt.js`);
       return lol(caseId);

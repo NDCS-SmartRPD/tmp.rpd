@@ -1,6 +1,6 @@
 {
   "startedUtc": "2026-12-28T08:35:14.758Z",
-  "note": "Same dev API/case, sequential alternating frontend order, two synthetic jaws. Software WebGL, not mobile hardware or production concurrency.",
+  "note": "Real-dev synthetic regression: deferred analysis, external file revisions, metadata pending/failure/retry. No production API requests.",
   "requests": [
     {
       "label": "external-slot-save",

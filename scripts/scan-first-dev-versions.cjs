@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 const f=JSON.parse(fs.readFileSync(process.env.SMART_RPD_SMOKE_FIXTURE,'utf8'));
 assert.equal(f.apiOrigin,'https://api.smartrpdai.com');assert.match(f.accounts.owner.uuid,/^smoke_owner_/);
 const api=f.apiOrigin+'/api/smartrpd',root=path.resolve(process.env.SMART_RPD_WEB_ROOT),out=process.env.SMART_RPD_BENCHMARK_REPORT;
-const report={startedUtc:new Date().toISOString(),note:'Same dev API/case, sequential alternating frontend order, two synthetic jaws. Software WebGL, not mobile hardware or production concurrency.',requests:[],viewers:[],errors:[],productionCalls:0};
+const report={startedUtc:new Date().toISOString(),note:'Real-dev synthetic regression: deferred analysis, external file revisions, metadata pending/failure/retry. No production API requests.',requests:[],viewers:[],errors:[],productionCalls:0};
 const save=()=>fs.writeFileSync(out,JSON.stringify(report,null,2));
 async function request(endpoint,payload,method='POST',label='manifest',size=0){
  const t=performance.now(),body=JSON.stringify([{machine_id:f.machineId,uuid:f.accounts.owner.uuid,caseIntID:f.caseId},...(payload?[payload]:[])]);
@@ -28,6 +28,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+decodeU
  await page.route('**/dll/compute-occlusion',async r=>{await gate;await r.continue();});
  const checks=[];
  try{
+ const detail=await request('/case/get/'+f.caseId,null,'POST','fixture-marker');assert.match(detail.case_id,/^PERF_SMOKE_/);
  const web='http://localhost:8089';await page.goto(web+'/index.html');
  const id=await page.evaluate(async id=>(await import('/src/js/shared/crypt.js')).lol(id),f.caseId);
  await page.goto(web+'/src/pages/ThreeDViewer.html?id='+encodeURIComponent(id));
