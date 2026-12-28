@@ -1,6 +1,7 @@
 // Import the THREE.js library
 import * as THREE from "three";
 import { getAppBasePath } from "../js/shared/pageContext.js";
+import { recordTiming } from "../js/shared/performanceTiming.js";
 import { readShareToken } from "../js/shared/shareSession.js";
 import { reportCaseActivity } from "../js/shared/caseActivitySignal.js";
 // To allow for the camera to move around the scene
@@ -318,6 +319,7 @@ function logPolylineDiagnostics() {
 }
 
 function addViewerLoadTiming(stage, durationMs, details = {}) {
+  recordTiming(`viewer.${stage}`, durationMs);
   const entry = {
     stage,
     durationMs: Number(durationMs.toFixed(2)),
@@ -329,6 +331,11 @@ function addViewerLoadTiming(stage, durationMs, details = {}) {
 }
 
 function addViewerMeshTiming(entry) {
+  recordTiming("viewer.mesh", entry.totalMs || 0, {
+    decodeMs: Number((entry.decodeMs || 0).toFixed(2)),
+    parseMs: Number((entry.parseMs || 0).toFixed(2)),
+    addMs: Number((entry.addMs || 0).toFixed(2)),
+  });
   viewerMeshTimings.push({
     ...entry,
     decodeMs: Number((entry.decodeMs || 0).toFixed(2)),

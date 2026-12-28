@@ -1,3 +1,4 @@
+import { timedFetch as fetch, readTimedJson, startTiming } from "../shared/performanceTiming.js";
 import { state, setMessage, fetchCaseDetail, isFullAcrylic } from "./2DAnnotation.js";
 import { saveAsJpeg } from "./annotationLocks.js";
 import { toast, confirmModal } from "../shared/toast.js";
@@ -207,6 +208,7 @@ async function finalizeJawLoad(populate, kind, files, normalizedUndercut) {
 }
 
 export async function loadInteractiveJawPreview(area) {
+  const finishPreviewTiming = startTiming("preview.load-total");
   preview3DState.preview3DReadyForExtras = false;
   showPreviewLoading(area, "Loading 3D jaws...");
   try {
@@ -275,6 +277,7 @@ export async function loadInteractiveJawPreview(area) {
     }
     return true;
   } finally {
+    finishPreviewTiming();
     hidePreviewLoading(area);
     // A rebuild (quality switch, context-loss reload) drops the docked panel and
     // the staged extras; put them back when the Extra 3D tab is the one on screen.
@@ -1288,7 +1291,7 @@ async function fetchJawFilesForCase() {
       const tag = res.ok ? "✓" : "✕";
       console.log(`[preview3D] ${tag} POST ${path} status=${res.status} ${dt}ms`);
       if (!res.ok) return [];
-      const data = await res.json();
+      const data = await readTimedJson(res);
       const list = Array.isArray(data) ? data : [data];
       return list
         .filter((item) => item?.data && getJawKeyFromFile(item))
@@ -1466,7 +1469,7 @@ async function computeAndApplyOcclusionHeatmap() {
     console.log(`[preview3D] ${tag} POST ${path} status=${res.status} ${dt}ms`);
 
     try {
-      json = await res.json();
+      json = await readTimedJson(res);
     } catch {
       json = null;
     }
@@ -1580,7 +1583,9 @@ async function populateJawPreview(jawFiles, undercut, meshQuality = "low") {
     const primarySurface = upper ? undercut?.upper : undercut?.lower;
     const secondarySurface = upper ? undercut?.lower : undercut?.upper;
 
+    const finishDecodeTiming = startTiming("preview.mesh-decode");
     const stlBuffer = base64ToArrayBuffer(file.data);
+    finishDecodeTiming({ bytes: stlBuffer.byteLength });
     const payloadInfo = file.__payloadInfo || inspectMeshPayload(stlBuffer);
     const sourcePath = file.__sourcePath || "selected STL source";
     await updateJawMeshProgress(i, totalFiles, 0.2, upper, "Parsing");
@@ -1610,7 +1615,9 @@ async function populateJawPreview(jawFiles, undercut, meshQuality = "low") {
         vertices: geometry.attributes.position.count,
       });
     } else {
+      const finishParseTiming = startTiming("preview.mesh-parse");
       geometry = loader.parse(stlBuffer);
+      finishParseTiming();
       await updateJawMeshProgress(i, totalFiles, 0.35, upper, "Matching undercut vertices");
 
     // Pick the heatmap surface, then dedup the mesh to match its vertex count so the backend's
@@ -3240,7 +3247,7 @@ async function fetchExtraStlSlot(slotNumber) {
       body: JSON.stringify([extraSlotAuth(), { slotNumber }]),
     });
     if (!res.ok) return null; // 404 = empty slot
-    const data = await res.json();
+    const data = await readTimedJson(res);
     const item = Array.isArray(data) ? data[0] : data;
     if (!item?.data) return null;
     return { slotNumber, filename: item.filename || `slot${slotNumber}.stl`, data: item.data };
@@ -3276,6 +3283,7 @@ async function loadExtraStlsIntoPreview() {
   preview3DState.extraFileNames = {};
   preview3DState.occupiedSlots = new Set();
   setExtrasLoadProgress(0.05, "Fetching extra files");
+  const finishExtrasTiming = startTiming("preview.extras-total");
   const total = EXTRA_STL_SLOTS.length;
   for (let i = 0; i < total; i += 1) {
     const slotNumber = EXTRA_STL_SLOTS[i];
@@ -3299,6 +3307,7 @@ async function loadExtraStlsIntoPreview() {
       console.warn("[preview3D] extra-slot occlusion precompute failed", err);
     });
   }
+  finishExtrasTiming();
   setExtrasLoadProgress(1, "Extra 3D files ready");
   renderUpload3dList();
 }
@@ -3467,7 +3476,7 @@ async function ensureExtraOcclusionHeatmaps() {
     });
     let json;
     try {
-      json = await res.json();
+      json = await readTimedJson(res);
     } catch {
       json = null;
     }
@@ -3567,7 +3576,7 @@ async function computeExtraJawUndercutSurface(jaw, stlDataBase64, label) {
 
   let json;
   try {
-    json = await res.json();
+    json = await readTimedJson(res);
   } catch {
     json = null;
   }
@@ -3607,9 +3616,13 @@ async function renderExtraStl({ slotNumber, filename, data }) {
   const loader = kind === "ply" ? new PLYLoader() : new STLLoader();
   const jaw = EXTRA_SLOT_JAW[slotNumber] || null;
   const mode = getExtraJawHeatmapMode(jaw) || "undercut";
+  const finishDecodeTiming = startTiming("preview.extra-decode");
   const sourceBuffer = base64ToArrayBuffer(data);
+  finishDecodeTiming({ bytes: sourceBuffer.byteLength });
   const sourceBytes = new Uint8Array(sourceBuffer);
+  const finishParseTiming = startTiming("preview.extra-parse");
   let geometry = loader.parse(sourceBuffer);
+  finishParseTiming();
   const frameworkSlot = FRAMEWORK_SLOTS.has(slotNumber);
   const plyFormat = kind === "ply" && !frameworkSlot ? classifyPlyHeatmap(sourceBytes, geometry) : "plain";
   if (plyFormat === "canonical-3shape") {

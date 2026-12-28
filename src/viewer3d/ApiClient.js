@@ -1,3 +1,4 @@
+import { timedFetch as fetch, readTimedJson } from "../js/shared/performanceTiming.js";
 import { logApi } from "../js/shared/apiLog.js";
 import { readShareToken, clearShareToken } from "../js/shared/shareSession.js";
 import { getLoggedInUser } from "../js/shared/api.js";
@@ -20,6 +21,7 @@ export class ApiClient {
   async post(endpoint, data, test,what) {
     const url = `${this.baseUrl}${endpoint}`;
     console.log(what)
+    const requestStartedAt = performance.now();
     const downloadLabel = what === undefined ? '' : `Downloading: ${what} | `;
 
     const send = () => fetch(url, {
@@ -50,7 +52,7 @@ export class ApiClient {
     if (!contentLength) {
       // Chunked transfer encoding — no progress bar possible. Nothing to tear
       // down: the container below doesn't exist yet, and touching it threw TDZ.
-      return response.json();
+      return readTimedJson(response);
     }
 
     const totalBytes = parseInt(contentLength, 10);
@@ -99,23 +101,23 @@ export class ApiClient {
             const percent = ((loadedBytes / totalBytes) * 100).toFixed(2);
             percentage.textContent = `${percent}%`;
 
-            const timeElapsed = performance.now() / 1000;
+            const timeElapsed = Math.max((performance.now() - requestStartedAt) / 1000, 0.001);
             const downloadSpeedMBps = (loadedBytes / (1024 * 1024 * timeElapsed)).toFixed(1);
             displayBox.textContent = `${downloadLabel}   Download speed: ${downloadSpeedMBps} MB/s`;
 
             controller.enqueue(value);
             push();
-          });
+          }).catch((error) => controller.error(error));
         }
         push();
       }
     });
 
     const responseStream = new Response(stream);
-    const jsonResponse = await responseStream.json();
-
-    if (container) document.body.removeChild(container);
-
-    return jsonResponse;
+    try {
+      return await readTimedJson(responseStream, response);
+    } finally {
+      if (container) document.body.removeChild(container);
+    }
   }
 }

@@ -107,13 +107,18 @@ const server = http.createServer((req, res) => {
     await guest.page.waitForFunction(() => window.caseModuleLoaded);
     await guest.page.getByRole('status').filter({ hasText: 'Read-only guest link' }).waitFor();
     assert.equal(new URL(guest.page.url()).hash, '');
-    await guest.page.evaluate(() => fetch('https://live.api.smartrpdai.com/api/smartrpd/case/activity/design-save', { method: 'POST' }));
+    await guest.page.evaluate(async () => {
+      const { timedFetch } = await import('/src/js/shared/performanceTiming.js');
+      await timedFetch('https://live.api.smartrpdai.com/api/smartrpd/case/activity/design-save', { method: 'POST' });
+    });
     assert.equal(guest.calls.at(-1).authorization, 'Bearer synthetic-token');
+    assert.equal(await guest.page.evaluate(() => window.smartrpdPerformance.at(-1).stage), 'api.headers');
     await guest.page.evaluate(() => { localStorage.removeItem('loggedInUser'); window.dispatchEvent(new Event('smartrpd:logout')); });
     assert.equal(await guest.page.locator('dialog').count(), 0);
     guest.setStatus(401);
     await guest.page.evaluate(async () => {
-      try { await fetch('https://live.api.smartrpdai.com/api/smartrpd/stl/get', { method: 'POST' }); } catch {}
+      const { timedFetch } = await import('/src/js/shared/performanceTiming.js');
+      try { await timedFetch('https://live.api.smartrpdai.com/api/smartrpd/stl/get', { method: 'POST' }); } catch {}
     });
     await guest.page.getByRole('heading', { name: 'Guest link unavailable' }).waitFor();
     assert.equal(await guest.page.evaluate(() => window.__caseAccess.state), 'blocked');

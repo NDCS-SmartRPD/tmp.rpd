@@ -1,6 +1,7 @@
 import { STLLoader } from '../../node_modules/three/examples/jsm/loaders/STLLoader.js';
 import * as THREE from 'three';
 import { baseColorArray, occlusionColorArray, surveyColorArray } from './vertexColors.js';
+import { startTiming } from '../js/shared/performanceTiming.js';
 
 class STLMeshLoader {
     constructor(material) {
@@ -12,13 +13,20 @@ class STLMeshLoader {
         let mesh;
         let geometry;
         const loader = new STLLoader();
+        const finishParse = startTiming('mesh.stl-parse');
         const orggeometry = loader.parse(data);
+        finishParse();
 
+        const finishWeld = startTiming('mesh.vertex-weld');
         geometry = mergeVertices(orggeometry);
+        finishWeld();
 
     // Update the geometry to apply the changes
+    const finishNormals = startTiming('mesh.normals');
     geometry.computeVertexNormals();
+    finishNormals();
         
+        const finishColors = startTiming('mesh.colors-and-clones');
         const vertexCount = geometry.attributes.position.count;
         const setColors = (values) => {
             geometry.setAttribute('color', new THREE.BufferAttribute(values, 3));
@@ -46,6 +54,7 @@ class STLMeshLoader {
         setColors(colors);
 
         mesh = new THREE.Mesh(material_array[0], this.material);
+        finishColors({ vertices: vertexCount });
         return [mesh, material_array];
     }
 }

@@ -1,3 +1,4 @@
+import { timedFetch as fetch, readTimedJson, startTiming } from "./performanceTiming.js";
 // The backend origin, the caller identity endpoints expect in element 0 of the
 // body, and the shared POST/error plumbing. Import-safe without a DOM.
 
@@ -57,7 +58,7 @@ export async function apiPost(path, payload, label) {
 
   let data = null;
   try {
-    data = await res.json();
+    data = await readTimedJson(res);
   } catch {
     /* some endpoints may answer with an empty body */
   }
@@ -118,23 +119,33 @@ export function uploadWithProgress(path, payload, onProgress, options = {}) {
       signal?.removeEventListener?.("abort", onAbort);
       globalThis.window?.removeEventListener('smartrpd:case-access-lost', onAbort);
     };
+    const finishUpload = startTiming("api.upload-total");
+    const finishUploadBody = startTiming("api.upload-body");
     xhr.open("POST", apiUrl(path));
     xhr.setRequestHeader("Content-Type", "application/json");
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
     };
+    xhr.upload.onload = () => finishUploadBody();
     xhr.onload = () => {
       cleanup();
+      finishUpload({
+        status: xhr.status,
+        requestId: xhr.getResponseHeader("X-Request-ID"),
+        serverTiming: xhr.getResponseHeader("Server-Timing"),
+      });
       xhr.status >= 200 && xhr.status < 300
         ? resolve(xhr.responseText)
         : reject(new Error(`HTTP ${xhr.status}`));
     };
     xhr.onerror = () => {
       cleanup();
+      finishUpload({ ok: false });
       reject(new Error("network error"));
     };
     xhr.onabort = () => {
       cleanup();
+      finishUpload({ ok: false, aborted: true });
       reject(abortError());
     };
     xhr.send(payload);

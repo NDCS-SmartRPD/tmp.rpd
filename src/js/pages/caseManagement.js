@@ -1,3 +1,4 @@
+import { timedFetch as fetch, readTimedJson, startTiming } from "../shared/performanceTiming.js";
 import { lol } from "../shared/crypt.js";
 import { logoutSession } from '../shared/session.js';
 import { isOwnedBy, listCaseOwners } from "../shared/caseStats.js";
@@ -220,7 +221,7 @@ async function fetchCases() {
     );
     logApi(response, 'POST /case/user/findall/get');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
+    const data = await readTimedJson(response);
     return Array.isArray(data) ? dedupeCases(data) : data;
   } catch (err) {
     console.error("❌ Failed to fetch cases:", err);
@@ -590,7 +591,7 @@ async function fetchCaseStls(caseIntId, uuid) {
       });
       logApi(res, `POST ${endpoint.replace(API_BASE, "")}`);
       if (!res.ok) continue;
-      const data = await res.json();
+      const data = await readTimedJson(res);
       const files = (Array.isArray(data) ? data : [data]).filter((i) => i && i.data);
       if (files.length) return files;
     } catch (err) {
@@ -656,7 +657,7 @@ async function collectSurveyHeatmapPlyFiles(caseIntId, user, files) {
         jaw,
         ...buildSurveyHeatmapPlyPackage(
           meshBytes,
-          await res.json(),
+          await readTimedJson(res),
           file.filename,
           jaw
         ),
@@ -681,7 +682,7 @@ async function fetchExtraStlSlots(caseIntId, uuid) {
         body: JSON.stringify([auth, { slotNumber }]),
       });
       if (!res.ok) continue; // 404 = empty slot
-      const data = await res.json();
+      const data = await readTimedJson(res);
       const item = Array.isArray(data) ? data[0] : data;
       if (item?.data) {
         files.push({ slotNumber, filename: item.filename, bytes: base64ToBytes(item.data) });
@@ -842,7 +843,7 @@ async function fetchCase2dJpegBytes(caseIntId, uuid) {
     });
     logApi(res, "POST /thumbnails/get");
     if (!res.ok) return null;
-    const rows = await res.json();
+    const rows = await readTimedJson(res);
     if (!Array.isArray(rows) || !rows.length) return null;
     const slot0 = rows.find((r) => Number(r?.slot) === 0) || rows[0];
     if (!slot0?.data) return null;
@@ -921,6 +922,7 @@ async function downloadCaseFiles(caseIntId, caseLabel, apiStatus) {
   }
 
   toast.info("Preparing download…");
+  const finishDownloadTiming = startTiming("case-export.total");
   const progressToken = beginCaseDownloadProgress("Collecting jaw files…");
   const base = String(caseLabel || `case_${caseIntId}`).replace(/[^a-z0-9_-]+/gi, "_");
   const zip = new window.JSZip();
@@ -928,6 +930,7 @@ async function downloadCaseFiles(caseIntId, caseLabel, apiStatus) {
 
   // 1) Original jaw meshes plus surveyed PLY copies when saved angles exist.
   try {
+    const finishJawTiming = startTiming("case-export.jaws");
     const files = await fetchCaseStls(caseIntId, user.uuid);
     const usedNames = new Set();
     files.forEach((file, idx) => {
@@ -964,7 +967,10 @@ async function downloadCaseFiles(caseIntId, caseLabel, apiStatus) {
         console.error("❌ Failed to add STL to zip:", name, err);
       }
     });
+    finishJawTiming();
+    const finishHeatmapTiming = startTiming("case-export.heatmaps");
     const heatmaps = await collectSurveyHeatmapPlyFiles(caseIntId, user, files);
+    finishHeatmapTiming();
     heatmaps.forEach(({ plyFilename, textureFilename, ply, textureBytes }) => {
       // Keep each canonical PLY and its referenced palette JPG together at the ZIP root.
       // For a saved jaw already using the same PLY name, JSZip replaces that entry.
@@ -977,6 +983,7 @@ async function downloadCaseFiles(caseIntId, caseLabel, apiStatus) {
   }
   updateCaseDownloadProgress(progressToken, "Collecting Extra 3D files…", 32);
 
+  const finishExtrasTiming = startTiming("case-export.extras");
   // 2) Extra 3D sources grouped by slot. Canonical 3Shape PLYs receive the exact
   //    palette JPG named by their TextureFile comment.
   try {
@@ -1016,6 +1023,7 @@ async function downloadCaseFiles(caseIntId, caseLabel, apiStatus) {
   } catch (err) {
     console.warn("[case/download] extra 3D files failed", err);
   }
+  finishExtrasTiming();
   updateCaseDownloadProgress(progressToken, "Preparing 2D design image…", 52);
 
   // 3) 2D design JPEG (thumbnail slot 0).
@@ -1043,6 +1051,7 @@ async function downloadCaseFiles(caseIntId, caseLabel, apiStatus) {
   }
   updateCaseDownloadProgress(progressToken, "Preparing case report…", 76);
 
+  const finishReportTiming = startTiming("case-export.report");
   // 5) Design report as a Word .docx.
   try {
     const html = await buildReportHtml(caseIntId, { caseLabel, apiStatus });
@@ -1053,7 +1062,9 @@ async function downloadCaseFiles(caseIntId, caseLabel, apiStatus) {
     console.warn("[case/download] report .docx failed", err);
   }
 
+  finishReportTiming();
   if (!added) {
+    finishDownloadTiming({ ok: false });
     reportCaseActivity(caseIntId, "Export failed", "failed");
     toast.info("No files available to download for this case.");
     finishCaseDownloadProgress(progressToken, "No files available", true);
@@ -1061,14 +1072,18 @@ async function downloadCaseFiles(caseIntId, caseLabel, apiStatus) {
   }
 
   try {
+    const finishZipTiming = startTiming("case-export.zip");
     const blob = await zip.generateAsync({ type: "uint8array" }, ({ percent }) => {
       updateCaseDownloadProgress(progressToken, "Packaging case ZIP…", 85 + percent * 0.15);
     });
+    finishZipTiming({ bytes: blob.byteLength });
     triggerBlobDownload(blob, `${base}.zip`);
+    finishDownloadTiming({ ok: true });
     reportCaseActivity(caseIntId, "Export started");
     toast.success("Download ready.");
     finishCaseDownloadProgress(progressToken, "Case ZIP downloaded");
   } catch (err) {
+    finishDownloadTiming({ ok: false });
     console.error("❌ Failed to generate zip:", err);
     reportCaseActivity(caseIntId, "Export failed", "failed");
     toast.error(`Failed to generate zip: ${err.message || err}`);
@@ -1445,7 +1460,7 @@ async function handleRowClick(caseId) {
     );
     logApi(response, 'POST /case/get/:id');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const detail = await response.json();
+    const detail = await readTimedJson(response);
 
     // 把 currentCases 中对应行取出来
     const extra = currentCases.find(
@@ -1520,7 +1535,7 @@ async function fetchCaseRow(caseId, user) {
     });
     logApi(res, "POST /case/get/:id");
     if (!res.ok) return null;
-    return await res.json();
+    return await readTimedJson(res);
   } catch (err) {
     console.warn("[caseManagement] case row read failed:", err);
     return null;
@@ -2317,7 +2332,7 @@ async function fetchThumbnailRows(caseId) {
     }
     logApi(res, 'POST /thumbnails/get');
 
-    const data = await res.json();
+    const data = await readTimedJson(res);
     return Array.isArray(data) ? data : [];
   } catch (err) {
     console.error("❌ Failed to fetch thumbnails:", err);
@@ -2449,7 +2464,7 @@ async function resolveUuidByUsername(username) {
   });
   logApi(res, "POST /user/uuid/get");
   if (!res.ok) return null;
-  const data = await res.json().catch(() => null);
+  const data = await readTimedJson(res).catch(() => null);
   // Model selects `uuid`; response may be a row array or a bare object.
   if (Array.isArray(data)) return data[0]?.uuid ?? null;
   return data?.uuid ?? null;
@@ -2520,7 +2535,7 @@ async function submitOwnershipTransfer() {
     if (!res.ok) {
       // Surface the server's own message: changeOwner answers 404 for an unknown
       // case/owner pairing and 500 on SQL errors, and the admin needs to know which.
-      const body = await res.json().catch(() => null);
+      const body = await readTimedJson(res).catch(() => null);
       const detail =
         (body?.serverErrorMessage && body.serverErrorMessage !== "..." && body.serverErrorMessage) ||
         body?.sqlMessage || `HTTP ${res.status}`;
@@ -5360,7 +5375,7 @@ async function fetchAdditionalCaseDetails(caseIntId) {
     // 404 = this case has no row yet, which is a valid starting point.
     if (res.status === 404) return { ok: true, detail: null };
     if (!res.ok) return { ok: false, detail: null };
-    const arr = await res.json();
+    const arr = await readTimedJson(res);
     return { ok: true, detail: Array.isArray(arr) ? arr.at(-1) ?? null : null };
   } catch (err) {
     console.error("❌ Failed to read additional case details:", err);
@@ -5509,7 +5524,7 @@ export async function readCaseDetails(caseIntID, uuid) {
   );
   logApi(res, 'POST /additionalcasedetails/getall');
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const rows = await res.json();
+  const rows = await readTimedJson(res);
   return (Array.isArray(rows) ? rows.at(-1) : null) || null;
 }
 
@@ -5551,7 +5566,7 @@ await createStatusAlerts(
   getLoggedInUser().username || "",   // from_user
   newStatus                          // 必要时写成 "" 也行
 ).catch(console.error);
-  return res.json(); // ← 如需用返回值可接住
+  return readTimedJson(res); // ← 如需用返回值可接住
 }
 
 
@@ -5577,7 +5592,7 @@ async function createStatusAlerts(caseObj, fromUser, newStatus) {
     );
     logApi(res, 'POST /role/all/get');
     if (res.ok) {
-      const arr = await res.json();
+      const arr = await readTimedJson(res);
       recipients = arr
         .filter(r => ["owner", "coowner", "lab"].includes(r.role))
         .map(r =>
