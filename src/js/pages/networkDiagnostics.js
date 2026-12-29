@@ -156,6 +156,8 @@ async function loadHistory() {
   } catch (e) {
     if (!sameUser()) return;
     if (e.status === 401) return gate('Your session expired.', true);
+    rows = []; renderDashboard();
+    if (e.status === 403) { $('ndScope').value = 'mine'; $('ndScopeLabel').hidden = true; }
     $('ndHistoryState').textContent = 'History is unavailable. Try Refresh.';
   }
 }
