@@ -7,6 +7,7 @@ export function installNetworkDiagnosticsBridge() {
   } catch {
     return false;
   }
+  const before = new URLSearchParams(location.search).get('diagnosticVariant') === 'before';
   window.__networkDiagnosticsEnabled = true;
   let done = false,
     clicked = false,
@@ -76,10 +77,11 @@ export function installNetworkDiagnosticsBridge() {
       post('progress', {
         phase: 'loading-scan'
       });
+      window.__diagnosticScanStartedAt = performance.now();
       button.click();
     }
     const first = stages.find(s => s.stage === 'first scan frame'),
-      ready = stages.find(s => s.stage === 'case heatmaps ready');
+      ready = before ? first : stages.find(s => s.stage === 'case heatmaps ready');
     if (!clicked || !first || !ready || !visible) return;
     const timings = (window.smartrpdPerformance || []).filter(e => !previous.has(e));
     const mesh = timings.find(e => e.stage === 'api.headers' && e.status === 200 && /\/(stl\/get|parameterisation\/mesh\/getall)$/.test(e.endpoint || ''));

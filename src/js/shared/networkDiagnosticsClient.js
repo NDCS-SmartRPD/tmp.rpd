@@ -16,6 +16,7 @@ export function failureCode(error, signal) {
   if (error.status === 404) return 'CASE_UNAVAILABLE';
   if (error.status === 429) return 'RATE_LIMITED';
   if (error.code === 'TIMEOUT' || error.name === 'TimeoutError') return 'TIMEOUT';
+  if (error.code === 'CASE_CHANGED') return 'CASE_CHANGED';
   if (error.code === 'VIEWER_FAILED') return 'VIEWER_FAILED';
   return error.status >= 500 ? 'SERVER_ERROR' : 'NETWORK_ERROR';
 }
@@ -131,7 +132,8 @@ export async function runDiagnostics({
   signal,
   onStep = () => {},
   onProgress = () => {},
-  runViewer
+  runViewer,
+  comparison = null
 }) {
   const report = {
     schemaVersion: DIAGNOSTICS_SCHEMA,
@@ -149,6 +151,7 @@ export async function runDiagnostics({
     steps: [],
     failureCode: 'NONE'
   };
+  if (comparison) report.comparison = comparison;
   const start = performance.now();
   async function step(stage, work) {
     if (signal?.aborted) throw new DiagnosticError('CANCELLED');
@@ -182,46 +185,48 @@ export async function runDiagnostics({
     }));
     if (session.value?.schemaVersion !== 1) throw new DiagnosticError('INVALID_PROBE');
     report.metrics.authMs = session.value.authMs;
-    const samples = [];
-    for (let i = 0; i < 3; i++) {
-      const probe = await step('latency', () => client.request('/diagnostics/probe', {
-        kind: 'latency'
+    if (!comparison) {
+      const samples = [];
+      for (let i = 0; i < 3; i++) {
+        const probe = await step('latency', () => client.request('/diagnostics/probe', {
+          kind: 'latency'
+        }, {
+          signal
+        }));
+        if (probe.value?.ok !== true) throw new DiagnosticError('INVALID_PROBE');
+        samples.push(probe.durationMs);
+      }
+      report.metrics.latencyMedianMs = round(median(samples));
+      report.metrics.latencyJitterMs = round(Math.max(...samples) - Math.min(...samples));
+      const download = await step('download', () => client.request('/diagnostics/probe', {
+        kind: 'download',
+        bytes: 1048576
       }, {
-        signal
+        signal,
+        binary: true,
+        timeoutMs: 120000
       }));
-      if (probe.value?.ok !== true) throw new DiagnosticError('INVALID_PROBE');
-      samples.push(probe.durationMs);
+      if (download.bytes !== 1048576) throw new DiagnosticError('INVALID_PROBE_BYTES');
+      Object.assign(report.metrics, {
+        downloadBytes: download.bytes,
+        downloadTtfbMs: download.ttfbMs,
+        downloadTransferMs: download.transferMs,
+        downloadMbps: throughputMbps(download.bytes, download.transferMs),
+        serverAppMs: download.serverAppMs,
+        dbWaitMs: download.dbWaitMs,
+        dbQueryMs: download.dbQueryMs
+      });
+      const upload = await step('upload', () => client.request('/diagnostics/upload', {
+        data: '0'.repeat(262144)
+      }, {
+        signal,
+        timeoutMs: 60000
+      }));
+      if (upload.value?.ok !== true || upload.value.receivedBytes !== 262144) throw new DiagnosticError('INVALID_PROBE');
+      report.metrics.uploadRequestBytes = upload.requestBytes;
+      report.metrics.uploadTotalMs = upload.durationMs;
+      report.metrics.uploadRoundTripMbps = throughputMbps(upload.requestBytes, upload.durationMs);
     }
-    report.metrics.latencyMedianMs = round(median(samples));
-    report.metrics.latencyJitterMs = round(Math.max(...samples) - Math.min(...samples));
-    const download = await step('download', () => client.request('/diagnostics/probe', {
-      kind: 'download',
-      bytes: 1048576
-    }, {
-      signal,
-      binary: true,
-      timeoutMs: 120000
-    }));
-    if (download.bytes !== 1048576) throw new DiagnosticError('INVALID_PROBE_BYTES');
-    Object.assign(report.metrics, {
-      downloadBytes: download.bytes,
-      downloadTtfbMs: download.ttfbMs,
-      downloadTransferMs: download.transferMs,
-      downloadMbps: throughputMbps(download.bytes, download.transferMs),
-      serverAppMs: download.serverAppMs,
-      dbWaitMs: download.dbWaitMs,
-      dbQueryMs: download.dbQueryMs
-    });
-    const upload = await step('upload', () => client.request('/diagnostics/upload', {
-      data: '0'.repeat(262144)
-    }, {
-      signal,
-      timeoutMs: 60000
-    }));
-    if (upload.value?.ok !== true || upload.value.receivedBytes !== 262144) throw new DiagnosticError('INVALID_PROBE');
-    report.metrics.uploadRequestBytes = upload.requestBytes;
-    report.metrics.uploadTotalMs = upload.durationMs;
-    report.metrics.uploadRoundTripMbps = throughputMbps(upload.requestBytes, upload.durationMs);
     if (kind === 'case') {
       if (!Number.isSafeInteger(caseIntID) || caseIntID <= 0) throw new DiagnosticError('VIEWER_FAILED');
       await step('case-access', () => client.request('/case/access', undefined, {
@@ -238,11 +243,19 @@ export async function runDiagnostics({
       const result = await step('viewer', () => runViewer({
         caseIntID,
         signal,
-        onProgress
+        onProgress,
+        variant: comparison?.variant
       }));
       Object.assign(report.metrics, result.metrics);
       report.meshSource = result.meshSource || 'unknown';
       if (result.metrics.analysisErrors > 0) report.status = 'partial';
+      if (comparison) {
+        const finalManifest = await step('manifest', () => client.manifest(caseIntID, signal));
+        if (finalManifest.value?.version !== report.caseVersion) {
+          report.status = 'partial';
+          report.failureCode = 'CASE_CHANGED';
+        }
+      }
     }
   } catch (error) {
     report.failureCode = failureCode(error, signal);

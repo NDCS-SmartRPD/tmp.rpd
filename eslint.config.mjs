@@ -91,7 +91,7 @@ export default [
 
   // Root-level tooling: webpack/babel/jest configs are CommonJS…
   {
-    files: ["*.js", "*.cjs"],
+    files: ["*.js", "*.cjs", "scripts/build-diagnostics-baseline.cjs"],
     languageOptions: {
       sourceType: "commonjs",
       globals: globals.node,

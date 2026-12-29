@@ -138,12 +138,13 @@ export function filterRuns(rows, {
   });
 }
 export function dashboardSummary(rows) {
-  const complete = rows.filter(row => row.report.status === 'complete');
+  const completedRows = rows.filter(row => row.report.status === 'complete');
+  const complete = completedRows.filter(row => !row.report.comparison?.warmup && row.report.comparison?.variant !== 'before');
   const pick = key => median(complete.map(row => row.report.metrics[key]));
   return {
     count: rows.length,
-    complete: complete.length,
-    issueCount: rows.length - complete.length,
+    complete: completedRows.length,
+    issueCount: rows.length - completedRows.length,
     devices: new Set(rows.map(row => `${row.report.environment.os}/${row.report.environment.deviceClass}`)).size,
     latencyMedianMs: pick('latencyMedianMs'),
     downloadMbps: pick('downloadMbps'),
@@ -161,7 +162,7 @@ export function reportHTML(report) {
   const e = escapeHTML,
     env = report.environment;
   const rows = Object.entries(METRIC_LABELS).map(([key, label]) => `<tr><th>${e(label)}</th><td>${e(formatMetric(key, report.metrics[key]))}</td></tr>`).join('');
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartRPD diagnostic report</title><style>body{font:15px/1.6 system-ui;max-width:920px;margin:32px auto;padding:0 20px;color:#17212b}h1{color:#25735f}table{border-collapse:collapse;width:100%}td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}th{width:65%}small{color:#555}@media print{body{margin:0}}</style><h1>SmartRPD diagnostic report</h1><p>Run ${e(report.runId)} · ${e(report.status)} · ${e(report.failureCode || 'NONE')} · ${e(report.endedAt)}</p><p>${e(env.browser)} ${e(env.browserMajor ?? '')} · ${e(env.os)} · ${e(env.deviceClass)} · ${e(env.connectionType)}<br>Viewport ${e(env.viewportWidth ?? 'unavailable')} × ${e(env.viewportHeight ?? 'unavailable')}<br>${report.caseIntID ? `Case reference #${e(report.caseIntID)} · ${e(report.meshSource)} mesh source` : 'Network-only test'}</p><table><tbody>${rows}</tbody></table><h2>Observations</h2><ul>${findings(report).map(s => `<li>${e(s)}</li>`).join('')}</ul><h2>Measured steps</h2><table><thead><tr><th>Step</th><th>Status</th><th>Duration</th><th>Request ID</th></tr></thead><tbody>${report.steps.map(s => `<tr><td>${e(s.stage)}</td><td>${e(s.status)}</td><td>${e(formatMetric('durationMs', s.durationMs))}</td><td>${e(s.requestId || '—')}</td></tr>`).join('')}</tbody></table><p><small>Protocol ${e(report.schemaVersion)}. Three small API round trips, a 1 MiB download and a 256 KiB synthetic upload. Upload throughput includes round-trip/server time. Case timing uses the actual viewer. First-scan timing starts at the scan button; viewer-open timing also includes startup. Mesh preparation combines decode, parsing and scene setup; mesh response read includes JSON parsing. Main DB spans are included in server time and stages can overlap. Network estimates are application-path samples, not a general internet speed certification. No patient names, mesh data, credentials, raw user-agent or IP addresses are included. Browser capabilities may be unavailable. These client-reported results are not independently verified service-level measurements. Use your browser's Print command to save as PDF.</small></p></html>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartRPD diagnostic report</title><style>body{font:15px/1.6 system-ui;max-width:920px;margin:32px auto;padding:0 20px;color:#17212b}h1{color:#25735f}table{border-collapse:collapse;width:100%}td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}th{width:65%}small{color:#555}@media print{body{margin:0}}</style><h1>SmartRPD diagnostic report</h1><p>${report.comparison ? `Comparison ${e(report.comparison.groupId)} · ${e(report.comparison.variant)} · ${report.comparison.warmup ? 'warm-up' : `pair ${e(report.comparison.pairIndex)}`}<br>` : ''}Run ${e(report.runId)} · ${e(report.status)} · ${e(report.failureCode || 'NONE')} · ${e(report.endedAt)}</p><p>${e(env.browser)} ${e(env.browserMajor ?? '')} · ${e(env.os)} · ${e(env.deviceClass)} · ${e(env.connectionType)}<br>Viewport ${e(env.viewportWidth ?? 'unavailable')} × ${e(env.viewportHeight ?? 'unavailable')}<br>${report.caseIntID ? `Case reference #${e(report.caseIntID)} · ${e(report.meshSource)} mesh source` : 'Network-only test'}</p><table><tbody>${rows}</tbody></table><h2>Observations</h2><ul>${findings(report).map(s => `<li>${e(s)}</li>`).join('')}</ul><h2>Measured steps</h2><table><thead><tr><th>Step</th><th>Status</th><th>Duration</th><th>Request ID</th></tr></thead><tbody>${report.steps.map(s => `<tr><td>${e(s.stage)}</td><td>${e(s.status)}</td><td>${e(formatMetric('durationMs', s.durationMs))}</td><td>${e(s.requestId || '—')}</td></tr>`).join('')}</tbody></table><p><small>Protocol ${e(report.schemaVersion)}. ${report.comparison ? 'Frontend A/B sample; synthetic transfer probes omitted. Both viewer variants use the same current API.' : 'Three small API round trips, a 1 MiB download and a 256 KiB synthetic upload.'} Upload throughput includes round-trip/server time. Case timing uses the actual viewer. First-scan timing starts at the scan button; viewer-open timing also includes startup. Mesh preparation combines decode, parsing and scene setup; mesh response read includes JSON parsing. Main DB spans are included in server time and stages can overlap. Network estimates are application-path samples, not a general internet speed certification. No patient names, mesh data, credentials, raw user-agent or IP addresses are included. Browser capabilities may be unavailable. These client-reported results are not independently verified service-level measurements. Use your browser's Print command to save as PDF.</small></p></html>`;
 }
 function csvCell(value) {
   let text = String(value ?? '');
@@ -170,11 +171,11 @@ function csvCell(value) {
 }
 export function reportsCSV(rows) {
   const keys = ['latencyMedianMs', 'downloadMbps', 'uploadRoundTripMbps', 'caseBytes', 'viewerStartupMs', 'pageToFirstScanMs', 'firstScanMs', 'meshPrepareMs', 'analysisReadyMs', 'dbWaitMs', 'dbQueryMs', 'longestTaskMs', 'heapBytes'];
-  const header = ['runId', 'createdAt', 'submittedBy', 'kind', 'status', 'browser', 'os', 'device', 'connection', 'caseReference', ...keys];
+  const header = ['comparisonGroup','variant','pair','warmup','runId', 'createdAt', 'submittedBy', 'kind', 'status', 'browser', 'os', 'device', 'connection', 'caseReference', ...keys];
   const records = rows.map(({
     report: r,
     createdAt,
     submittedBy
-  }) => [r.runId, createdAt, submittedBy, r.kind, r.status, r.environment.browser, r.environment.os, r.environment.deviceClass, r.environment.connectionType, r.caseIntID, ...keys.map(k => r.metrics[k])]);
+  }) => [r.comparison?.groupId,r.comparison?.variant,r.comparison?.pairIndex,r.comparison?.warmup,r.runId, createdAt, submittedBy, r.kind, r.status, r.environment.browser, r.environment.os, r.environment.deviceClass, r.environment.connectionType, r.caseIntID, ...keys.map(k => r.metrics[k])]);
   return '\uFEFF' + [header, ...records].map(row => row.map(csvCell).join(',')).join('\r\n');
 }
