@@ -147,7 +147,7 @@ export function dashboardSummary(rows) {
     devices: new Set(rows.map(row => `${row.report.environment.os}/${row.report.environment.deviceClass}`)).size,
     latencyMedianMs: pick('latencyMedianMs'),
     downloadMbps: pick('downloadMbps'),
-    firstScanMs: pick('firstScanMs')
+    pageToFirstScanMs: pick('pageToFirstScanMs')
   };
 }
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -169,7 +169,7 @@ function csvCell(value) {
   return '"' + text.replace(/"/g, '""') + '"';
 }
 export function reportsCSV(rows) {
-  const keys = ['latencyMedianMs', 'downloadMbps', 'uploadRoundTripMbps', 'caseBytes', 'firstScanMs', 'analysisReadyMs', 'dbWaitMs', 'dbQueryMs', 'longestTaskMs', 'heapBytes'];
+  const keys = ['latencyMedianMs', 'downloadMbps', 'uploadRoundTripMbps', 'caseBytes', 'viewerStartupMs', 'pageToFirstScanMs', 'firstScanMs', 'meshPrepareMs', 'analysisReadyMs', 'dbWaitMs', 'dbQueryMs', 'longestTaskMs', 'heapBytes'];
   const header = ['runId', 'createdAt', 'submittedBy', 'kind', 'status', 'browser', 'os', 'device', 'connection', 'caseReference', ...keys];
   const records = rows.map(({
     report: r,

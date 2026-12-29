@@ -79,7 +79,7 @@ function showReport(report, saved = false) {
   $('ndResultMeta').textContent = `${new Date(report.endedAt).toLocaleString()} · ${report.kind === 'case' ? `Case #${report.caseIntID} · ${report.meshSource}` : 'Network check'} · ${report.runId}`;
   $('ndResultStatus').textContent = report.status;
   $('ndResultStatus').className = `nd-badge ${report.status === 'complete' ? '' : 'is-issue'}`;
-  cards('ndResultCards', [['API round trip', formatMetric('latencyMedianMs', report.metrics.latencyMedianMs)], ['Download probe', formatMetric('downloadMbps', report.metrics.downloadMbps)], ['First scan', formatMetric('firstScanMs', report.metrics.firstScanMs)], ['Longest task', formatMetric('longestTaskMs', report.metrics.longestTaskMs)]]);
+  cards('ndResultCards', [['API round trip', formatMetric('latencyMedianMs', report.metrics.latencyMedianMs)], ['Download probe', formatMetric('downloadMbps', report.metrics.downloadMbps)], ['Viewer open to scan', formatMetric('pageToFirstScanMs', report.metrics.pageToFirstScanMs)], ['Longest task', formatMetric('longestTaskMs', report.metrics.longestTaskMs)]]);
   $('ndFindings').replaceChildren(...findings(report).map(x => el('li', x)));
   $('ndPhaseBars').replaceChildren(...report.steps.map(s => {
     const row = el('div', '', 'nd-phase'),
@@ -121,7 +121,7 @@ function filtered() {
 function renderDashboard() {
   const list = filtered(),
     s = dashboardSummary(list);
-  cards('ndDashboardCards', [['Recorded runs', `${s.count} (${s.complete} complete)`], ['Median API round trip', formatMetric('latencyMedianMs', s.latencyMedianMs)], ['Median download', formatMetric('downloadMbps', s.downloadMbps)], ['Median first scan', formatMetric('firstScanMs', s.firstScanMs)]]);
+  cards('ndDashboardCards', [['Recorded runs', `${s.count} (${s.complete} complete)`], ['Median API round trip', formatMetric('latencyMedianMs', s.latencyMedianMs)], ['Median download', formatMetric('downloadMbps', s.downloadMbps)], ['Median viewer open to scan', formatMetric('pageToFirstScanMs', s.pageToFirstScanMs)]]);
   $('ndCSV').disabled = !list.length;
   $('ndHistory').replaceChildren(table(['When', 'User', 'Test / case', 'Device / connection', 'Status', 'Report'], list.map(r => {
     const b = el('button', 'View report', 'nd-button');
@@ -136,9 +136,9 @@ function renderDashboard() {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(row);
   }
-  $('ndComparison').replaceChildren(table(['Case / device / connection', 'Complete / total', 'Median download', 'Median first scan'], [...groups].map(([key, group]) => {
+  $('ndComparison').replaceChildren(table(['Case / device / connection', 'Complete / total', 'Median download', 'Median viewer open to scan'], [...groups].map(([key, group]) => {
     const a = dashboardSummary(group);
-    return [key, `${a.complete} / ${a.count}`, formatMetric('downloadMbps', a.downloadMbps), formatMetric('firstScanMs', a.firstScanMs)];
+    return [key, `${a.complete} / ${a.count}`, formatMetric('downloadMbps', a.downloadMbps), formatMetric('pageToFirstScanMs', a.pageToFirstScanMs)];
   })));
 }
 async function loadHistory() {
