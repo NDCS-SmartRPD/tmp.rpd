@@ -6,6 +6,7 @@ const http = require('http'),
   path = require('path'),
   assert = require('assert/strict');
 const root = path.resolve(__dirname, '..');
+fs.mkdirSync(path.join(root, 'tools'), { recursive: true });
 const server = http.createServer((req, res) => {
   const file = path.resolve(root, '.' + new URL(req.url, 'http://local').pathname);
   if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
@@ -114,7 +115,7 @@ const server = http.createServer((req, res) => {
         assert.equal(errors.length, 0, errors.join('\n'));
         checks += 6;
         await page.screenshot({
-          path: path.join(root, `docs/network-diagnostics-${config.width}.png`),
+          path: path.join(root, `tools/network-diagnostics-${config.width}.png`),
           fullPage: true
         });
       }
