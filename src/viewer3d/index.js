@@ -6813,6 +6813,11 @@ function removeViewerLoadingScreen() {
     if (!firstScanRecorded) {
       firstScanRecorded = true;
       addViewerLoadTiming('first scan frame', performance.now() - scanLoadStartedAt);
+      if (window.__networkDiagnosticsEnabled) {
+        const vertices = parentObject.children.filter(mesh => mesh.isMesh && !mesh.userData?.isDesignSlot && !mesh.name?.includes('surface'))
+          .reduce((total, mesh) => total + (mesh.geometry?.attributes?.position?.count || 0), 0);
+        window.dispatchEvent(new CustomEvent('smartrpd:scan-visible', { detail: { vertices } }));
+      }
     }
     markScanVisible?.(true);
   }
