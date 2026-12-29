@@ -1,3 +1,4 @@
+import { comparisonPlan, comparisonSummary, comparisonHTML, improvementLabel, runComparison } from '../shared/networkComparison.js';
 import { getLoggedInUser } from '../shared/api.js';
 import { lol } from '../shared/crypt.js';
 import { METRIC_LABELS, dashboardSummary, filterRuns, findings, formatMetric, newRunId, reportHTML, reportsCSV } from '../shared/networkDiagnostics.js';
@@ -17,6 +18,8 @@ let client,
   rows = [],
   historySerial = 0,
   manifestSerial = 0;
+let comparisonReports = [],
+  unsavedComparison = [];
 const sameUser = () => owner && getLoggedInUser()?.uuid === owner;
 function gate(message, login = false) {
   active?.abort('CANCELLED');
@@ -25,6 +28,8 @@ function gate(message, login = false) {
   $('ndGate').replaceChildren(el('p', message));
   rows = [];
   current = null;
+  comparisonReports = [];
+  unsavedComparison = [];
   $('ndFrameHost').replaceChildren();
   if (login) {
     sessionStorage.setItem('postLoginRedirect', location.href);
@@ -127,8 +132,35 @@ function renderDashboard() {
     const b = el('button', 'View report', 'nd-button');
     b.type = 'button';
     b.onclick = () => showReport(r.report, true);
-    return [new Date(r.createdAt).toLocaleString(), r.submittedBy, r.report.caseIntID ? `Case #${r.report.caseIntID}` : 'Network', `${r.report.environment.browser} / ${r.report.environment.deviceClass} / ${r.report.environment.connectionType}`, r.report.status, b];
+    return [new Date(r.createdAt).toLocaleString(), r.submittedBy, r.report.caseIntID ? `Case #${r.report.caseIntID}${r.report.comparison ? ` · ${r.report.comparison.variant} · ${r.report.comparison.warmup ? 'warm-up' : `pair ${r.report.comparison.pairIndex}`}` : ''}` : 'Network', `${r.report.environment.browser} / ${r.report.environment.deviceClass} / ${r.report.environment.connectionType}`, r.report.status, b];
   })));
+  const comparisons = new Map();
+  for (const row of list) {
+    const id = row.report.comparison?.groupId;
+    if (id) {
+      const key = `${row.ownerScope || row.submittedBy}\0${id}`;
+      if (!comparisons.has(key)) comparisons.set(key, {
+        reports: [],
+        submittedBy: row.submittedBy
+      });
+      comparisons.get(key).reports.push(row.report);
+    }
+  }
+  $('ndABHistory').replaceChildren(comparisons.size ? table(['User', 'Case', 'Matched pairs', 'Versions', 'Report'], [...comparisons.values()].map(({
+    reports,
+    submittedBy
+  }) => {
+    const summary = comparisonSummary(reports),
+      button = el('button', 'View comparison', 'nd-button');
+    button.type = 'button';
+    button.onclick = () => {
+      if (active) return;
+      comparisonReports = reports;
+      unsavedComparison = [];
+      renderAB('Loaded from central history. A bounded history window may omit older samples.');
+    };
+    return [submittedBy, `Case #${summary.caseIntID}`, `${summary.pairs} / ${summary.requested}`, `${summary.meta.beforeRevision.slice(0, 7)} / ${summary.meta.currentRevision.slice(0, 7)}`, button];
+  })) : el('p', 'No saved comparisons in this history window.', 'nd-help'));
   const groups = new Map();
   for (const row of list) {
     const r = row.report,
@@ -156,8 +188,12 @@ async function loadHistory() {
   } catch (e) {
     if (!sameUser()) return;
     if (e.status === 401) return gate('Your session expired.', true);
-    rows = []; renderDashboard();
-    if (e.status === 403) { $('ndScope').value = 'mine'; $('ndScopeLabel').hidden = true; }
+    rows = [];
+    renderDashboard();
+    if (e.status === 403) {
+      $('ndScope').value = 'mine';
+      $('ndScopeLabel').hidden = true;
+    }
     $('ndHistoryState').textContent = 'History is unavailable. Try Refresh.';
   }
 }
@@ -193,7 +229,8 @@ async function estimate() {
 function runViewer({
   caseIntID,
   signal,
-  onProgress
+  onProgress,
+  variant
 }) {
   return new Promise((resolve, reject) => {
     const started = performance.now();
@@ -245,8 +282,12 @@ function runViewer({
     });
     if (signal.aborted) return abort();
     $('ndPreview').hidden = false;
-    frame.src = `./ThreeDViewer.html?id=${encodeURIComponent(lol(caseIntID))}&diagnostic=${nonce}`;
+    frame.src = `./ThreeDViewer.html?id=${encodeURIComponent(lol(caseIntID))}&diagnostic=${nonce}${variant ? `&diagnosticVariant=${variant}` : ""}`;
     $('ndFrameHost').replaceChildren(frame);
+    frame.scrollIntoView({
+      block: 'center',
+      behavior: 'auto'
+    });
   });
 }
 $('ndForm').addEventListener('submit', async event => {
@@ -254,8 +295,12 @@ $('ndForm').addEventListener('submit', async event => {
   if (active || !sameUser()) return;
   const kind = $('ndKind').value,
     caseIntID = Number($('ndCase').value);
-  if (kind === 'case' && !caseIntID) {
+  if (kind !== 'network' && !caseIntID) {
     $('ndRunState').textContent = 'Choose a case first.';
+    return;
+  }
+  if (kind === 'comparison' && !$('ndABConsent').checked) {
+    $('ndRunState').textContent = 'Confirm repeated case loading before starting.';
     return;
   }
   if (document.hidden) {
@@ -267,9 +312,13 @@ $('ndForm').addEventListener('submit', async event => {
   $('ndSteps').replaceChildren();
   $('ndProgress').max = kind === 'case' ? 9 : 6;
   $('ndProgress').value = 0;
-  for (const id of ['ndStart', 'ndKind', 'ndConnection', 'ndCase']) $(id).disabled = true;
+  for (const id of ['ndStart', 'ndKind', 'ndConnection', 'ndCase', 'ndABPairs', 'ndABWarmup', 'ndABConsent']) $(id).disabled = true;
   $('ndStop').disabled = false;
   try {
+    if (kind === 'comparison') {
+      await startAB(caseIntID, active.signal);
+      return;
+    }
     const report = await runDiagnostics({
       client,
       kind,
@@ -293,9 +342,96 @@ $('ndForm').addEventListener('submit', async event => {
   } finally {
     active = null;
     $('ndStop').disabled = true;
-    for (const id of ['ndStart', 'ndKind', 'ndConnection', 'ndCase']) $(id).disabled = false;
+    for (const id of ['ndStart', 'ndKind', 'ndConnection', 'ndCase', 'ndABPairs', 'ndABWarmup', 'ndABConsent']) $(id).disabled = false;
   }
 });
+function renderAB(message = '') {
+  const summary = comparisonSummary(comparisonReports);
+  $('ndABResult').hidden = false;
+  $('ndABStatus').textContent = `${summary.pairs} matched complete pairs / ${summary.requested} requested · ${summary.warmups || 0} warm-up samples excluded · ${summary.rejected || 0} excluded pairs. ${message}`;
+  const scan = summary.metrics.find(m => m.key === 'pageToFirstScanMs');
+  cards('ndABCards', [['Matched pairs', String(summary.pairs)], ['Before · viewer open to scan', formatMetric('pageToFirstScanMs', scan?.before)], ['Current · viewer open to scan', formatMetric('pageToFirstScanMs', scan?.current)], ['Paired median change', improvementLabel(scan?.improvement)]]);
+  $('ndABMetrics').replaceChildren(table(['Measurement', 'Pairs', 'Before median', 'Current median', 'Paired saving', 'Paired change'], summary.metrics.map(m => [m.label, m.count, formatMetric(m.key, m.before), formatMetric(m.key, m.current), m.saved == null ? 'Unavailable' : `${m.saved < 0 ? '-' : ''}${formatMetric(m.key, Math.abs(m.saved))}`, improvementLabel(m.improvement, m.key)])));
+  $('ndABRetry').hidden = !unsavedComparison.length;
+  $('ndABSaveState').textContent = unsavedComparison.length ? `${unsavedComparison.length} sample(s) not saved. Export preserves the current samples; retry when connected.` : 'Samples are saved to your permission-scoped central history.';
+}
+async function saveABSample(report) {
+  try {
+    await client.save(report);
+  } catch (error) {
+    unsavedComparison.push(report);
+    if (error.status === 401 || error.status === 403) throw error;
+  }
+}
+async function startAB(caseIntID, signal) {
+  comparisonReports = [];
+  unsavedComparison = [];
+  const pairs = Number($('ndABPairs').value),
+    warmup = $('ndABWarmup').checked;
+  $('ndProgress').max = comparisonPlan(pairs, warmup).length;
+  $('ndProgress').value = 0;
+  try {
+    await runComparison({
+      client,
+      caseIntID,
+      pairs,
+      warmup,
+      signal,
+      connectionType: $('ndConnection').value,
+      onProgress: message => {
+        $('ndRunState').textContent = message;
+      },
+      runSample: options => runDiagnostics({
+        ...options,
+        runViewer,
+        onProgress: phase => {
+          $('ndRunState').textContent = `${options.comparison.warmup ? 'Warm-up' : `Pair ${options.comparison.pairIndex}/${pairs}`} · ${options.comparison.variant} · ${phase}`;
+        }
+      }),
+      onSample: async report => {
+        if (!sameUser()) return;
+        comparisonReports.push(report);
+        $('ndProgress').value++;
+        $('ndSteps').append(el('li', `${report.comparison.warmup ? 'Warm-up' : `Pair ${report.comparison.pairIndex}`} · ${report.comparison.variant}: ${report.status}`));
+        await saveABSample(report);
+        renderAB('Running sequential comparisons…');
+      }
+    });
+    if (!sameUser()) return;
+    const enough = comparisonSummary(comparisonReports).pairs === pairs;
+    const last = comparisonReports.at(-1);
+    renderAB(signal.aborted ? 'Stopped; incomplete pairs are excluded.' : enough ? 'Finished; all successful matched pairs are shown.' : `Stopped early: ${last?.failureCode && last.failureCode !== 'NONE' ? last.failureCode : 'incomplete or failed sample'}.`);
+    $('ndRunState').textContent = signal.aborted ? 'Comparison cancelled' : enough ? 'Comparison finished' : 'Comparison stopped';
+    await loadHistory();
+  } catch (error) {
+    if (!sameUser()) return;
+    if (error.status === 401) return gate('Your session expired.', true);
+    renderAB('Stopped because a required permission or save check failed.');
+    $('ndRunState').textContent = 'Comparison stopped';
+  }
+}
+$('ndABHTML').onclick = () => download(comparisonHTML(comparisonReports), 'text/html', 'smartrpd-before-current.html');
+$('ndABPrint').onclick = () => download(comparisonHTML(comparisonReports), 'text/html', 'smartrpd-before-current.html', true);
+$('ndABJSON').onclick = () => download(JSON.stringify({
+  summary: comparisonSummary(comparisonReports),
+  samples: comparisonReports
+}, null, 2), 'application/json', 'smartrpd-before-current.json');
+$('ndABRetry').onclick = async () => {
+  if (active) return;
+  const pending = unsavedComparison;
+  unsavedComparison = [];
+  for (let index = 0; index < pending.length; index++) {
+    try {
+      await saveABSample(pending[index]);
+    } catch (error) {
+      if (error.status === 401) return gate('Your session expired.', true);
+      unsavedComparison.push(...pending.slice(index + 1));
+      break;
+    }
+  }
+  renderAB();
+  await loadHistory();
+};
 $('ndStop').onclick = () => active?.abort('CANCELLED');
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) active?.abort('BACKGROUND_TAB');
@@ -305,8 +441,9 @@ window.addEventListener('storage', e => {
   if (e.key === 'loggedInUser' && !sameUser()) gate('The signed-in account changed. Reload this page to continue.');
 });
 $('ndKind').onchange = () => {
-  $('ndCaseField').hidden = $('ndKind').value !== 'case';
-  if ($('ndKind').value === 'case') loadCases();
+  $('ndCaseField').hidden = $('ndKind').value === 'network';
+  $('ndABOptions').hidden = $('ndKind').value !== 'comparison';
+  if ($('ndKind').value !== 'network') loadCases();
 };
 $('ndCase').onchange = estimate;
 $('ndRefresh').onclick = loadHistory;

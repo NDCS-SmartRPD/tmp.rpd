@@ -1,0 +1,19 @@
+{
+  "protocol": "frontend-ab-v1",
+  "scope": "Viewer frontend only; same current API and permission wrapper",
+  "snapshots": [
+    {
+      "variant": "before",
+      "revision": "27e17c3557bcde0208078bc4c6b4bfdd25eb9c55",
+      "file": "before-27e17c3.js",
+      "observationOnlyPaintHook": true,
+      "sha256": "944ce94475b9e85a7bb773c359b3f805e40cda6852a7f90c294a4e03c821f3bc"
+    },
+    {
+      "variant": "current",
+      "revision": "fa3d7b982dfb0f1646b571ee8bb6973525e23d33",
+      "file": "current-fa3d7b9.js",
+      "sha256": "8aa72ab2e711d0d40fb33f1f5c82f65091c07bde3c5fbf7740c99dd034edae65"
+    }
+  ]
+}
