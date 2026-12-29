@@ -1,13 +1,20 @@
 import { authorizeCasePage } from '../shared/caseAccess.js';
 import { getAppBasePath } from '../shared/pageContext.js';
 
+let diagnostic = false;
 const viewer = location.pathname.endsWith('/ThreeDViewer.html');
-if (await authorizeCasePage(viewer)) {
+if (viewer && new URLSearchParams(location.search).has('diagnostic')) {
+  const { installNetworkDiagnosticsBridge } = await import('./networkDiagnosticsBridge.js');
+  diagnostic = installNetworkDiagnosticsBridge();
+}
+const caseAccess = await authorizeCasePage(viewer);
+if (!caseAccess) window.dispatchEvent(new Event('smartrpd:case-page-blocked'));
+if (caseAccess) {
   if (viewer) {
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.type = 'module';
-      script.src = `${getAppBasePath()}/dist/bundle.js`;
+      script.src = `${getAppBasePath()}/dist/bundle.js${diagnostic ? "?diagnostic=1" : ""}`;
       script.onload = resolve;
       script.onerror = reject;
       document.body.append(script);

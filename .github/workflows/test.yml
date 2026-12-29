@@ -81,6 +81,8 @@ jobs:
       - run: npm ci
       # Chrome is preinstalled on GitHub's Ubuntu runners.
       - run: npm run test:e2e
+      - name: Network diagnostics browser regression
+        run: node __tests__/network-diagnostics.browser.cjs
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v7

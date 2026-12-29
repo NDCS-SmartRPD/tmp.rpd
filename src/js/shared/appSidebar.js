@@ -58,6 +58,16 @@ export function setupAppSidebar({ triggerId = "footerMenuBtn", indexHref = "../.
     if (e.key === "Escape" && sidebar.classList.contains("is-open")) close();
   });
 
+  if (!sidebar.querySelector('#sidebarNetworkTest')) {
+    const list = sidebar.querySelector('ul');
+    if (list) {
+      const item = document.createElement('li'), link = document.createElement('a');
+      link.id = 'sidebarNetworkTest'; link.className = 'app-sidebar-item';
+      link.href = /\/admin\//.test(location.pathname) ? '../network_test.html' : './network_test.html';
+      link.textContent = 'Network test'; item.append(link); list.append(item);
+    }
+  }
+
   // ----- common items -----
 
   // Admin-only entry (markup ships hidden; only case_list embeds it today).

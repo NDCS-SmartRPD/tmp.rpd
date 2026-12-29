@@ -7,6 +7,12 @@ export function setupUserProfileMenu() {
   const menu = document.getElementById("profileMenu");
   if (!btn || !menu) return;
 
+  if (!document.getElementById('profileNetworkTest')) {
+    const link = document.createElement('a');
+    link.id = 'profileNetworkTest'; link.className = 'au-user-dropdown-item';
+    link.href = './network_test.html'; link.textContent = 'Network test'; menu.append(link);
+  }
+
   const setOpen = (open) => {
     menu.hidden = !open;
     btn.setAttribute("aria-expanded", String(open));
